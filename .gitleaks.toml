@@ -1,0 +1,14 @@
+# gitleaks configuration for `make scan-secrets` (default rules plus narrow, documented allowlists).
+title = "AI Golden Paths"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = """Upstream llm-cpu-serving hardcodes a public demo API key (docs/upstream-analysis.md, \
+llm-cpu-serving section 11). Vendored unchanged under charts/vendor; the session 4 wrapper chart \
+replaces it. Not a credential."""
+condition = "AND"
+paths = ['''^charts/vendor/llm-cpu-serving/3c82804e/templates/anythingllm-api\.yaml$''']
+# Plain and base64 forms: git mode matches the encoded value, dir mode the decoded one.
+regexes = ['''sk-automation-workspace-setup''', '''c2stYXV0b21hdGlvbi13b3Jrc3BhY2Utc2V0dXA=''']

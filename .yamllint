@@ -1,0 +1,26 @@
+# yamllint configuration for `make lint-yaml`.
+extends: default
+ignore: |
+  .tools/
+  build/
+  charts/vendor/
+  charts/*/templates/
+  platform/*/templates/
+  tests/ci/fixtures/charts/*/templates/
+  schemas/k8s/openapi/
+rules:
+  line-length:
+    max: 140
+    allow-non-breakable-words: true
+  document-start: disable
+  truthy:
+    check-keys: false
+  comments:
+    min-spaces-from-content: 1
+  braces:
+    max-spaces-inside: 1
+  brackets:
+    max-spaces-inside: 1
+  indentation:
+    spaces: 2
+    indent-sequences: consistent
