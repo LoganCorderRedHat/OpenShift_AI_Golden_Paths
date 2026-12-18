@@ -1,0 +1,39 @@
+# Pinned upstream charts, vendored into charts/vendor/<name>/<version>/ (decision 7).
+# scripts/vendor/vendor-upstream.sh reads this file. docs/upstream-sources.md explains each entry.
+# Change a pin only through a pull request that re-runs the vendoring script and updates the docs.
+upstreams:
+  - name: llm-cpu-serving
+    version: 3c82804e            # no releases upstream, so the directory is named after the commit
+    repo: https://github.com/rh-ai-quickstart/llm-cpu-serving
+    commit: 3c82804eb51d7525a5ee470e2dd0a169f6ae55d7
+    tag: ""
+    chartPath: helm
+    license:
+      file: LICENSE
+      spdx: Apache-2.0
+  - name: rag
+    version: 0.2.47
+    repo: https://github.com/rh-ai-quickstart/RAG
+    commit: a57760e90f92d5f78b34ac3b1318103fb965e2e4
+    tag: v0.2.47
+    chartPath: deploy/helm/rag
+    license:
+      file: LICENSE
+      spdx: MIT
+  - name: ai-virtual-agent
+    version: 1.1.19
+    repo: https://github.com/rh-ai-quickstart/ai-virtual-agent
+    commit: 81f173c8572d37f2c4cccd11cf42b385894d0912
+    tag: v1.1.19
+    chartPath: deploy/cluster/helm
+    license:
+      file: LICENSE
+      spdx: MIT
+
+# Helm repositories that subchart archives (Chart.lock) are pulled from.
+# Each archive's sha256 is checked against the repository index at vendoring time.
+subchartRepositories:
+  - url: https://rh-ai-quickstart.github.io/ai-architecture-charts
+    source: https://github.com/rh-ai-quickstart/ai-architecture-charts
+    license:
+      spdx: MIT
