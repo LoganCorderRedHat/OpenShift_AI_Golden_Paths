@@ -11,32 +11,35 @@ Evidence references:
 
 ## Summary
 
+On 2026-12-18 the user accepted every recommendation and set the project goal: **a demo to pitch the concept to Red Hat leadership, not a production build** (decision 19). Read each recommendation in that light: the trust model has to be real enough to be credible in the demo, while full hardening is documented as productization work.
+
 | # | Decision | Status | Recommendation |
 |---|---|---|---|
-| 1 | Git provider, CI, merge controls | needs decision | GitHub + GitHub Actions + GitHub App; branch protection, CODEOWNERS, auto-merge |
-| 2 | Secrets mechanism | needs decision | External Secrets Operator for Red Hat OpenShift 1.3; in-cluster backend for the sandbox |
-| 3 | Shared model credentials | needs decision | Token-authenticated InferenceService + RBAC; no Models-as-a-Service for now |
-| 4 | Argo CD instance and AppProjects | needs decision | Shared `openshift-gitops`, two AppProjects, one narrow extra ClusterRole |
-| 5 | Catalog discovery | recommended | GitHub discovery provider with a glob over the deployments repo |
-| 6 | Packaging per Quickstart | recommended | Vendored and patched charts for all three |
-| 7 | Upstream mirroring | recommended | Vendor charts into this repo at pinned versions; pin images by digest |
-| 8 | Application authentication | recommended | Namespace-scoped access checks in front of every UI |
-| 9 | Images needing replacement or exception | needs decision | Allowlist plus a short exception list (see table) |
-| 10 | aiquickstarttemplates license | recommended | Don't copy code; write our own templates |
-| 11 | Development environment approval | recommended | Same as sandbox |
-| 12 | CPU Quickstart Gen AI Playground on 3.6 | needs decision | Drop it from the MVP |
-| 13 | Developer Hub instance and plugins | needs decision | Dedicated GitOps-managed instance, Keycloak sign-in |
-| 14 | Deployment status in Developer Hub | recommended | Kubernetes + Topology (GA); Argo CD plugin optional (community) |
+| 1 | Git provider, CI, merge controls | decided | GitHub + GitHub Actions + GitHub App; branch protection, CODEOWNERS, auto-merge |
+| 2 | Secrets mechanism | decided | External Secrets Operator for Red Hat OpenShift 1.3; in-cluster backend for the sandbox |
+| 3 | Shared model credentials | decided | Token-authenticated InferenceService + RBAC; no Models-as-a-Service for now |
+| 4 | Argo CD instance and AppProjects | decided | Shared `openshift-gitops`, two AppProjects, one narrow extra ClusterRole |
+| 5 | Catalog discovery | decided | GitHub discovery provider with a glob over the deployments repo |
+| 6 | Packaging per Quickstart | decided | Vendored and patched charts for all three |
+| 7 | Upstream mirroring | decided | Vendor charts into this repo at pinned versions; pin images by digest |
+| 8 | Application authentication | decided | Namespace-scoped access checks in front of every UI |
+| 9 | Images needing replacement or exception | decided | Allowlist plus a short exception list (see table) |
+| 10 | aiquickstarttemplates license | decided | Don't copy code; write our own templates |
+| 11 | Development environment approval | decided | Same as sandbox |
+| 12 | CPU Quickstart Gen AI Playground on 3.6 | decided | Drop it from the MVP |
+| 13 | Developer Hub instance and plugins | decided | Dedicated GitOps-managed instance, Keycloak sign-in |
+| 14 | Deployment status in Developer Hub | decided | Kubernetes + Topology (GA); Argo CD plugin optional (community) |
 | 15 | OpenShift AI version | decided (user) | 3.6.0 |
 | 16 | OpenShift GitOps version | decided (user) | 1.23.0 |
-| 17 | vLLM CPU on AMD nodes | needs decision | Test early in session 4; agree a fallback now |
-| 18 | Public repository hygiene | needs decision | Keep cluster identifiers out of Git |
+| 17 | vLLM CPU on AMD nodes | decided | Test early in session 4; fall back to a smaller model or tuned settings; Intel nodes only with sign-off |
+| 18 | Public repository hygiene | decided | Repo stays public; identifiers in untracked `spec/environment.local.md` |
+| 19 | Project goal and scope | decided (user) | Demo / proof of concept for Red Hat leadership; demo-first session plan |
 
 ---
 
 ## 1. Git provider, CI system, and merge controls
 
-**Status:** needs decision
+**Status:** decided (user, 2026-12-18): recommendation accepted
 
 **Options:**
 
@@ -63,7 +66,7 @@ Evidence references:
 
 ## 2. Secrets mechanism
 
-**Status:** needs decision
+**Status:** decided (user, 2026-12-18): recommendation accepted
 
 **Background:**
 - No secrets operator is installed (discovery).
@@ -88,7 +91,7 @@ Evidence references:
 
 ## 3. Shared model credentials
 
-**Status:** needs decision
+**Status:** decided (user, 2026-12-18): recommendation accepted
 
 **Background:**
 - **Models-as-a-Service is GA in 3.6, but impractical here:**
@@ -117,7 +120,7 @@ Session 5 tests it. If it fails, fall back to per-tenant keys.
 
 ## 4. Argo CD instance and AppProjects
 
-**Status:** needs decision
+**Status:** decided (user, 2026-12-18): recommendation accepted
 
 **Background:**
 - GitOps 1.23.0 (Argo CD 3.6.7) created the default `openshift-gitops` instance.
@@ -146,7 +149,7 @@ Session 5 tests it. If it fails, fall back to per-tenant keys.
 
 ## 5. Catalog discovery
 
-**Status:** recommended
+**Status:** decided (user, 2026-12-18): recommendation accepted
 
 Use the **GitHub discovery provider** (`catalog-backend-module-github`, GA, disabled by default in RHDH 2.1). Point it at the deployments repository's default branch with `catalogPath: /**/catalog-info.yaml`. Entities appear once the pull request merges, which matches A2.
 
@@ -158,7 +161,7 @@ Depends on decision 1.
 
 ## 6. Packaging per Quickstart
 
-**Status:** recommended
+**Status:** decided (user, 2026-12-18): recommendation accepted
 
 | Quickstart | Packaging | Why (upstream) |
 |---|---|---|
@@ -170,7 +173,7 @@ Depends on decision 1.
 
 ## 7. Upstream mirroring
 
-**Status:** recommended
+**Status:** decided (user, 2026-12-18): recommendation accepted
 
 - Vendor each pinned chart (with its subchart archives and upstream LICENSE) into `charts/vendor/<name>/<version>/` in this repository. Record source, pin, and local patches in `docs/upstream-sources.md`.
 - ApplicationSets reference only this repository.
@@ -183,7 +186,7 @@ Alternative: publish wrapper charts to an OCI registry (for example Quay). Worth
 
 ## 8. Application authentication
 
-**Status:** recommended
+**Status:** decided (user, 2026-12-18): recommendation accepted
 
 Rule: every user-facing endpoint requires an OpenShift login **and** access to the tenant namespace, which the owner group's RoleBinding grants.
 
@@ -198,7 +201,7 @@ Rule: every user-facing endpoint requires an OpenShift login **and** access to t
 
 ## 9. Images needing replacement or exception
 
-**Status:** needs decision
+**Status:** decided (user, 2026-12-18): recommendation accepted
 
 **Proposed allowlist:** `registry.redhat.io/*`, `registry.access.redhat.com/*`, and the Quickstart organizations' own images `quay.io/rh-ai-quickstart/*` and `quay.io/rh-aiservices-bu/*`. The last two are community images and need a recorded exception.
 
@@ -215,7 +218,7 @@ Rule: every user-facing endpoint requires an OpenShift login **and** access to t
 
 ## 10. aiquickstarttemplates license
 
-**Status:** recommended
+**Status:** decided (user, 2026-12-18): recommendation accepted
 
 Don't copy code from `redhat-developer/aiquickstarttemplates`. It has no license, and its templates don't run on RHDH 2.1 anyway (upstream: dry-run results). Write new templates, using its parameter ideas as reference only. Asking the maintainers for a license is optional and outward-facing, so it's your call.
 
@@ -223,7 +226,7 @@ Don't copy code from `redhat-developer/aiquickstarttemplates`. It has no license
 
 ## 11. Development environment approval
 
-**Status:** recommended
+**Status:** decided (user, 2026-12-18): recommendation accepted
 
 `development/` behaves like `sandbox/`: auto-merge once CI passes, no CODEOWNERS approval. Configurable per environment.
 
@@ -231,7 +234,7 @@ Don't copy code from `redhat-developer/aiquickstarttemplates`. It has no license
 
 ## 12. CPU Quickstart Gen AI Playground on OpenShift AI 3.6
 
-**Status:** needs decision
+**Status:** decided (user, 2026-12-18): recommendation accepted
 
 **Background:**
 - The chart's Playground (`playground.yaml`) creates a `llamastack.io/v1alpha1 LlamaStackDistribution`.
@@ -252,7 +255,7 @@ Don't copy code from `redhat-developer/aiquickstarttemplates`. It has no license
 
 ## 13. Developer Hub instance and plugins
 
-**Status:** needs decision
+**Status:** decided (user, 2026-12-18): recommendation accepted
 
 **Background:**
 - RHDH 2.1.0 is installed with an operator-created `Backstage` CR named `example` in `rhdh-operator`.
@@ -281,7 +284,7 @@ Don't copy code from `redhat-developer/aiquickstarttemplates`. It has no license
 
 ## 14. Deployment status in Developer Hub
 
-**Status:** recommended
+**Status:** decided (user, 2026-12-18): recommendation accepted
 
 - **Baseline (supported):** Kubernetes (frontend GA in RHDH 2.1) and Topology (GA) show workloads and pod status on each app's catalog page.
 - **Optional:** the Argo CD plugin shows sync status, but it's **Community Support** (not Red Hat supported) in RHDH 1.10 and 2.1. Include it only if a community plugin is acceptable; record it in `docs/supportability.md` either way.
@@ -316,7 +319,7 @@ A2 says progress appears "through the Argo CD and Kubernetes/Topology plugins". 
 
 ## 17. vLLM CPU on AMD nodes
 
-**Status:** needs decision
+**Status:** decided (user, 2026-12-18): recommendation accepted
 
 **Background:**
 - The CPU Quickstart's README says the vLLM CPU runtime targets Intel x86, with AVX-512 preferred.
@@ -335,7 +338,7 @@ A2 says progress appears "through the Argo CD and Kubernetes/Topology plugins". 
 
 ## 18. Public repository hygiene
 
-**Status:** needs decision
+**Status:** decided (user, 2026-12-18): recommendation accepted
 
 **Background:**
 - `LoganCorderRedHat/OpenShift_AI_Golden_Paths` is **public**.
@@ -347,3 +350,39 @@ A2 says progress appears "through the Argo CD and Kubernetes/Topology plugins". 
 2. Keep it public, and keep identifiers in an untracked `spec/environment.local.md` (add it to `.gitignore`). The committed `environment.md` stays generic.
 
 **Recommendation:** option 2 if the repo should stay shareable; option 1 otherwise.
+
+**Resolution:** option 2. The repo is meant to be shown to others, so it stays public. `.gitignore` excludes `spec/environment.local.md`, which holds cluster identifiers and account details. The committed `spec/environment.md` keeps only non-identifying values (versions, choices, defaults).
+
+---
+
+## 19. Project goal and scope
+
+**Status:** decided (user, 2026-12-18)
+
+**Goal:** a working demo and proof of concept to show the user's leadership, aimed at getting Red Hat to adopt AI Golden Paths into its portfolio. It isn't a production deployment.
+
+**What this means for the work:**
+
+| Area | Approach |
+|---|---|
+| End-to-end demo story (D3) | **Top priority.** Reliable, repeatable, and polished |
+| Trust model (PR-based audit trail, namespace isolation, quotas, server-side owner check, authenticated endpoints, shared model access) | **Build it for real.** It's what makes the concept credible to enterprise and public sector buyers, and the demo shows it |
+| Upstream security gaps | Fix the ones the demo touches, such as the RAG UI login and model endpoint auth. Record the rest as productization gaps instead of patching everything |
+| Community images | Approved exceptions (decision 9) are fine for the demo |
+| Disconnected support (WP9) | Dependency inventory and documentation only; no offline test |
+| Lifecycle (WP10) | Update and decommission templates if time allows |
+| Virtual agent (WP7) | Stretch goal after RAG. It needs the most hardening |
+| Productization roadmap | **New deliverable:** `docs/productization-roadmap.md`. What Red Hat would need to make this a supported offering: supported plugin gaps, upstream Quickstart fixes, Models-as-a-Service integration, disconnected support |
+
+**Demo-first session order** (proposed changes to `spec/README.md`; the spec isn't edited without the user's go-ahead):
+
+| Order | Session | Status |
+|---|---|---|
+| 1 | Session 1: discovery and decisions | Done |
+| 2 | Session 2: repositories and GitOps framework | Core |
+| 3 | Session 3: Developer Hub integration | Core |
+| 4 | Session 4: CPU assistant end to end (MVP) | Core |
+| 5 | Session 5: shared model consumption | Core: "shared model" is part of the pitch |
+| 6 | Session 6: Enterprise RAG | Core: the demo's main story (upload a policy, ask questions) |
+| 7 | Session 10: demo runbook, docs, productization roadmap | Core |
+| — | Session 7 (virtual agent), session 8 (lifecycle), session 9 (security audit and disconnected) | Stretch / roadmap |
