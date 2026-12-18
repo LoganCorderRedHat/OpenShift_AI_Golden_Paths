@@ -1,0 +1,30 @@
+# Kinds to generate kubeconform schemas for (group/version/Kind; core group is empty).
+# Keep this to the kinds our charts and bootstrap render, so the repository stays small.
+# kubeconform fails on a kind without a schema, which prompts adding it here.
+/v1/ConfigMap
+/v1/Namespace
+/v1/PersistentVolumeClaim
+/v1/Pod
+/v1/ResourceQuota
+/v1/LimitRange
+/v1/Secret
+/v1/Service
+/v1/ServiceAccount
+apps/v1/Deployment
+apps/v1/StatefulSet
+batch/v1/Job
+batch/v1/CronJob
+networking.k8s.io/v1/NetworkPolicy
+rbac.authorization.k8s.io/v1/ClusterRole
+rbac.authorization.k8s.io/v1/ClusterRoleBinding
+rbac.authorization.k8s.io/v1/Role
+rbac.authorization.k8s.io/v1/RoleBinding
+route.openshift.io/v1/Route
+argoproj.io/v1alpha1/AppProject
+argoproj.io/v1alpha1/Application
+argoproj.io/v1alpha1/ApplicationSet
+serving.kserve.io/v1beta1/InferenceService
+serving.kserve.io/v1alpha1/ServingRuntime
+kubeflow.org/v1/Notebook
+datasciencepipelinesapplications.opendatahub.io/v1/DataSciencePipelinesApplication
+ogx.io/v1beta1/OGXServer

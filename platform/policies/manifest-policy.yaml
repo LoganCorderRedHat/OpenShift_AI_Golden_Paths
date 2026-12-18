@@ -1,0 +1,30 @@
+# Policy for rendered TENANT manifests, enforced by deployments-repository CI
+# (scripts/agp/policy.py). Image sources are configured separately in config/platform.yaml
+# (imagePolicy) because sites extend them.
+#
+# Every rule here maps to spec A5 ("Avoid" list) or to an Argo CD AppProject restriction that CI
+# checks earlier, so violations fail the pull request instead of a sync on the cluster.
+
+# Namespaced kinds tenants may not create. Mirrors the agp-tenants AppProject blacklist
+# (platform/gitops/templates/appprojects.yaml): the platform owns these.
+forbiddenKinds:
+  - { group: "", kind: ResourceQuota }
+  - { group: "", kind: LimitRange }
+  - { group: networking.k8s.io, kind: NetworkPolicy }
+  - { group: argoproj.io, kind: "*" }
+
+# Cluster-scoped kinds are always rejected for tenants (scopes from schemas/k8s/scopes.txt).
+# Kinds the target cluster doesn't serve are rejected too (fail closed).
+
+allowedServiceTypes: [ClusterIP]
+allowedCapabilities: [NET_BIND_SERVICE]
+
+# RoleBindings in tenant output may not grant these ClusterRoles.
+forbiddenClusterRoles: [cluster-admin]
+
+# Every container must declare CPU and memory requests and limits, so quota accounting doesn't
+# depend on LimitRange defaults (the tenant Application can race the platform Application).
+requireContainerResources: true
+
+# Routes must terminate TLS and must not allow plain HTTP.
+requireRouteTLS: true
