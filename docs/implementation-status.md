@@ -67,3 +67,53 @@ Before session 3:
 - Session 2 (`spec/prompts/02-repos-and-gitops-framework.md`). Decisions 1, 2, 4, 6, 7, and 11 are approved, so it can start. The offline parts (repo layout, schemas, CI, ApplicationSets) need only item 1 above.
 
 **Checkpoint review:** approved (user, 2026-12-18, in chat: accepted all recommendations in `docs/decisions.md`)
+
+## Session 2: Repositories and GitOps framework (WP1 + WP2)
+
+**Status:** complete offline. The cluster reconcile test isn't run yet: the user stopped the apply.
+
+**Session date:** 2026-12-18
+
+**Completed work:**
+- **Template repository layout:** `config/`, `schemas/`, `charts/`, `platform/`, `scripts/`, `tests/`, `examples/`, Makefile.
+- **Configuration mechanism:** `config/platform.yaml` (platform defaults and the Quickstart catalog), site files (examples in `config/sites/`; the real one in the deployments repo), `platform/profiles/sizes.yaml`. All have JSON schemas.
+- **Upstream pinning:** all three upstream charts and 13 subchart archives vendored and verified (`charts/vendor/`, `docs/upstream-sources.md`).
+- **Platform charts:** `platform/tenant-baseline` (namespace, quota, LimitRange, owner RoleBinding, deny-by-default NetworkPolicies) and `charts/smoke-test` (pipeline check with a retained PVC).
+- **GitOps bootstrap** (`platform/gitops`): AppProjects `agp-platform` and `agp-tenants`, the platform and tenant ApplicationSets, and the `default` lockdown.
+- **Deployments-repository CI** (`scripts/agp`): schema, allowlisted values, ownership and identity, duplicates, sizes and limits, Helm render, manifest policy, kubeconform. It's a reusable GitHub workflow pinned by SHA, with an auto-merge job.
+- **Deployments repository** `ai-golden-paths-deployments`: created, made public (decision 21), branch protection on. Layout PR #1 open with passing CI. Sample-request branch pushed.
+- **Tests:** 30 CI cases, the ApplicationSet contract test using Argo CD v3.6.7's own renderer, unit tests.
+
+**Files created or changed:** `config/`, `schemas/`, `charts/`, `platform/`, `scripts/`, `tests/ci`, `tests/gitops`, `tests/unit`, `examples/`, `catalog-info.yaml`, `Makefile`, `.github/workflows/`, `.yamllint`, `.gitleaks.toml`; docs: `decisions.md` (20–32), `upstream-sources.md`, `test-results.md`, `test-procedures/session-02-gitops.md`, `productization-roadmap.md`, a correction in `environment-discovery.md`.
+
+**Decisions made:** `docs/decisions.md` 20–32. Notable ones:
+- #20 corrects session 1: the default Argo CD controller already has cluster-wide write access.
+- #21: the user made the deployments repo public so branch protection works on GitHub Free.
+
+**Tests executed:** see `docs/test-results.md`, session 2.
+
+**Test results:**
+
+| Test | Result |
+|---|---|
+| `make validate` | Pass |
+| CI test cases | 30/30 as expected |
+| ApplicationSet contract test | Pass |
+| Direct push to `main` | Rejected |
+| PR #1 CI in GitHub Actions | Pass |
+| Server-side dry run of the bootstrap | Pass |
+| Cluster apply and reconcile | Not run (stopped by the user) |
+
+**Outstanding issues:**
+- **Cluster reconcile, drift, update, rollback, and removal are untested.** The procedure is written.
+- **Ordering between platform and tenant Applications** relies on retry timing (decision 26).
+- **ESO support caveats** (decision 32).
+
+**Required manual administrator actions:**
+1. Merge deployments PR #1. Auto mode blocked the agent from merging.
+2. When ready, run `docs/test-procedures/session-02-gitops.md` (bootstrap apply plus the sample request).
+3. Install ESO before secrets are needed (decision 2; not needed for the CPU slice).
+
+**Next steps:** session 3, the Developer Hub template for the CPU HR assistant. The user asked for a working vertical slice over the full product.
+
+**Checkpoint review:** pending. The user directed the agent in chat (2026-12-18) to wrap up session 2 and start the Developer Hub template.
