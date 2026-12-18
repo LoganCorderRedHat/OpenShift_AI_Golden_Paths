@@ -12,6 +12,11 @@ bootstrap:
   # docs/decisions.md #20). Enable it for a least-privilege instance created with
   # spec.defaultClusterScopedRoleDisabled: true (productization roadmap).
   namespaceProvisionerClusterRole: false
+  # Lets the application controller manage ResourceQuota and LimitRange. Required: the GitOps
+  # operator gives Argo CD only the admin ClusterRole's rules in managed namespaces, and admin
+  # can't create quotas or limit ranges (found on the cluster, docs/decisions.md #34). The
+  # agp-platform AppProject limits where these may be created (agp-* namespaces).
+  guardrailsClusterRole: true
   # Retry policy for generated Applications. A tenant Application's first syncs fail until
   # the platform Application has created its namespace; the backoff gives the platform
   # Application time to finish first (docs/decisions.md #26).

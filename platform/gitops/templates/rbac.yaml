@@ -34,3 +34,34 @@ subjects:
     name: {{ .Values.gitops.controllerServiceAccount }}
     namespace: {{ .Values.gitops.argocdNamespace }}
 {{- end }}
+{{- if .Values.bootstrap.guardrailsClusterRole }}
+---
+# ResourceQuota and LimitRange are the only guardrail kinds the operator's managed-namespace Role
+# (the admin ClusterRole's rules) doesn't cover. Without this, the platform Application can't
+# create the quota (decision 34).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: agp-argocd-tenant-guardrails
+  labels:
+    {{- include "agp.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: [resourcequotas, limitranges]
+    verbs: [get, list, watch, create, update, patch, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: agp-argocd-tenant-guardrails
+  labels:
+    {{- include "agp.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: agp-argocd-tenant-guardrails
+subjects:
+  - kind: ServiceAccount
+    name: {{ .Values.gitops.controllerServiceAccount }}
+    namespace: {{ .Values.gitops.argocdNamespace }}
+{{- end }}

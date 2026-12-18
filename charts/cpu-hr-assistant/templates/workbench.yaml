@@ -67,6 +67,10 @@ spec:
                                   
             - name: JUPYTER_IMAGE
               value: "{{ .Values.images.anythingllm }}"
+            # AGP patch: restart the workbench when its configuration Secret changes (the Notebook
+            # CRD has no pod-template metadata, so the checksum rides in an env var).
+            - name: AGP_CONFIG_CHECKSUM
+              value: {{ include (print $.Template.BasePath "/anythingllm-secret.yaml") . | sha256sum | quote }}
             - name: SSL_CERT_FILE
               value: /etc/pki/tls/custom-certs/ca-bundle.crt
             - name: PIPELINES_SSL_SA_CERTS

@@ -134,6 +134,7 @@ services.platform.opendatahub.io/v1alpha1
 serving.kserve.io/v1alpha1
 serving.kserve.io/v1alpha2
 serving.kserve.io/v1beta1
+skupper.io/v2alpha1
 snapshot.storage.k8s.io/v1
 storage.k8s.io/v1
 telemetry.istio.io/v1

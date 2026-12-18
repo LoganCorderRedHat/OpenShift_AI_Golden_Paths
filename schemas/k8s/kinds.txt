@@ -28,3 +28,4 @@ serving.kserve.io/v1alpha1/ServingRuntime
 kubeflow.org/v1/Notebook
 datasciencepipelinesapplications.opendatahub.io/v1/DataSciencePipelinesApplication
 ogx.io/v1beta1/OGXServer
+image.openshift.io/v1/ImageStream

@@ -13,6 +13,9 @@
 | `modelcar-dataconnection.yaml` | URI from `model.storageUri` | Matches the digest-pinned modelcar |
 | `workbench-pvc.yaml` | `Delete=false,Prune=false`; storage class from the site | Data retention (decision 29) |
 | `inferenceservice.yaml` | App label | Developer Hub Kubernetes plugin |
+| `anythingllm-secret.yaml` | Model URL uses port `:8080` | OpenShift AI 3.6 makes the predictor Service headless, so port 80 is refused (found on the cluster) |
+| `workbench.yaml` | `AGP_CONFIG_CHECKSUM` env var | Restarts the workbench when its config Secret changes |
+| `imagestream.yaml` (new) | Project-scoped `anythingllm-workbench` ImageStream, pinned by digest | The dashboard showed "Notebook image deleted": the Notebook's annotations reference this image and upstream never creates it |
 | `values.yaml` | All images and the modelcar pinned by digest; `agp.*` block | Decision 7 |
 
 **Known gaps (demo):** the internal AnythingLLM API key is still upstream's static value; model endpoint auth stays off inside the namespace (session 5); the namespace allows all egress for runtime downloads (decision 33).

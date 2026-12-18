@@ -1,0 +1,26 @@
+# AGP patch: the Notebook's annotations point the OpenShift AI dashboard at a project-scoped workbench
+# image "anythingllm-workbench", which upstream never creates, so the dashboard reports
+# "Notebook image deleted". This ImageStream provides it, pinned to the same digest.
+apiVersion: image.openshift.io/v1
+kind: ImageStream
+metadata:
+  name: anythingllm-workbench
+  labels:
+    opendatahub.io/notebook-image: "true"
+    opendatahub.io/dashboard: "true"
+    {{ .Values.agp.labelPrefix }}/app: {{ .Values.agp.appName }}
+  annotations:
+    opendatahub.io/notebook-image-name: AnythingLLM
+    opendatahub.io/notebook-image-desc: AnythingLLM chat workbench (AI Quickstart llm-cpu-serving)
+spec:
+  lookupPolicy:
+    local: true
+  tags:
+    - name: {{ .Values.images.anythingllmTag | quote }}
+      annotations:
+        opendatahub.io/notebook-software: '[{"name":"AnythingLLM","version":{{ .Values.images.anythingllmTag | quote }}}]'
+      from:
+        kind: DockerImage
+        name: {{ .Values.images.anythingllm }}
+      referencePolicy:
+        type: Source

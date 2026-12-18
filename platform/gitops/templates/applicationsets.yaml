@@ -150,7 +150,17 @@ spec:
           selfHeal: true
         syncOptions:
           - CreateNamespace=false     # the platform Application creates the namespace
+          - RespectIgnoreDifferences=true
         retry:
           limit: -1
           backoff:
             {{- toYaml .Values.bootstrap.retry.tenant | nindent 12 }}
+      # OpenShift AI injects its auth proxy into workbench Notebooks (inject-auth). That's expected
+      # drift: don't report it or undo it.
+      ignoreDifferences:
+        - group: kubeflow.org
+          kind: Notebook
+          jqPathExpressions:
+            - '.spec.template.spec.containers[] | select(.name == "kube-rbac-proxy")'
+            - '.spec.template.spec.volumes[] | select(.name | test("^(kube-rbac-proxy|runtime-images)"))'
+            - '.metadata.annotations'
