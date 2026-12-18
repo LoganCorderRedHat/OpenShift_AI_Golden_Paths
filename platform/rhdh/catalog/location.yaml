@@ -1,0 +1,10 @@
+apiVersion: backstage.io/v1alpha1
+kind: Location
+metadata:
+  name: ai-golden-paths
+  description: AI Golden Paths templates and demo organization (administrator-controlled location)
+spec:
+  targets:
+    - ./org.yaml
+    - ../templates/cpu-hr-assistant/template.yaml
+    - ../templates/smoke-test/template.yaml

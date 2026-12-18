@@ -73,7 +73,9 @@ def main(argv: list[str] | None = None) -> int:
     t = sub.add_parser("render-templates", help="fill in Developer Hub templates from a site file")
     t.add_argument("--site", required=True)
     t.add_argument("--out", required=True)
-    t.set_defaults(func=lambda a: (print("\n".join(str(p) for p in __import__("agp.templates", fromlist=["render"]).render(Path(a.site), Path(a.out)))), 0)[1])
+    t.add_argument("--src", help="directory to render (default: templates/)")
+    t.set_defaults(func=lambda a: (print("\n".join(str(p) for p in __import__("agp.templates", fromlist=["render"]).render(
+        Path(a.site), Path(a.out), Path(a.src) if a.src else None))), 0)[1])
     s = sub.add_parser("schemas", help="validate config, JSON schemas, and catalog entities offline")
     s.set_defaults(func=lambda _a: __import__("agp.schemas", fromlist=["run"]).run())
     args = parser.parse_args(argv)

@@ -35,24 +35,26 @@ def tokens(site_path: Path) -> dict[str, str]:
         "SHORT_SANDBOX": envs["sandbox"]["shortName"],
         "SHORT_DEVELOPMENT": envs["development"]["shortName"],
         "SHORT_PRODUCTION": envs["production"]["shortName"],
+        # Branch of the deployments repository Developer Hub reads templates and the demo org from.
+        "CATALOG_BRANCH": "devhub-catalog",
     }
 
 
-def render(site_path: Path, out: Path) -> list[Path]:
+def render(site_path: Path, out: Path, src: Path | None = None) -> list[Path]:
     values = tokens(site_path)
-    src_root = TEMPLATE_ROOT / "templates"
+    src_root = src.resolve() if src else TEMPLATE_ROOT / "templates"
     if out.exists():
         shutil.rmtree(out)
     written = []
-    for src in sorted(src_root.rglob("*")):
-        if src.is_dir() or src.name == "README.md":
+    for path in sorted(src_root.rglob("*")):
+        if path.is_dir() or path.name == "README.md":
             continue
-        dest = out / src.relative_to(src_root)
+        dest = out / path.relative_to(src_root)
         dest.parent.mkdir(parents=True, exist_ok=True)
-        text = src.read_text()
+        text = path.read_text()
         unknown = set(TOKEN.findall(text)) - set(values)
         if unknown:
-            raise ConfigError(f"{src}: unknown tokens {sorted(unknown)}")
+            raise ConfigError(f"{path}: unknown tokens {sorted(unknown)}")
         dest.write_text(TOKEN.sub(lambda m: values[m.group(1)], text))
         written.append(dest)
     return written

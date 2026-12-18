@@ -1,0 +1,22 @@
+app:
+  title: AI Golden Paths
+auth:
+  environment: development
+  providers:
+    guest:
+      # Demo only: anyone who reaches the URL signs in as user:development/guest.
+      # Replace with Keycloak OIDC (decision 13) before showing anything sensitive.
+      dangerouslyAllowOutsideDevelopment: true
+signInPage: guest
+integrations:
+  github:
+    - host: @@GIT_HOST@@
+      token: ${GITHUB_TOKEN}
+catalog:
+  rules:
+    - allow: [Component, System, API, Resource, Location, Group, User, Domain]
+  locations:
+    - type: url
+      target: https://@@GIT_HOST@@/@@DEPLOYMENTS_OWNER@@/@@DEPLOYMENTS_REPO@@/blob/@@CATALOG_BRANCH@@/platform-config/catalog/location.yaml
+      rules:
+        - allow: [Location, Template, Group, User]

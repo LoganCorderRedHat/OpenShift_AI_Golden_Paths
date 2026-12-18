@@ -1,0 +1,49 @@
+includes:
+  - dynamic-plugins.default.yaml
+plugins:
+  - package: ref://red-hat-developer-hub-backstage-plugin-intelligent-assistant
+    enabled: true
+    pluginConfig:
+      dynamicPlugins:
+        frontend:
+          red-hat-developer-hub.backstage-plugin-intelligent-assistant:
+            dynamicRoutes:
+              - importName: LightspeedPage
+                module: Legacy
+                path: /intelligent-assistant
+            mountPoints:
+              - importName: LightspeedFAB
+                module: Legacy
+                mountPoint: application/listener
+              - importName: LightspeedDrawerProvider
+                module: Legacy
+                mountPoint: application/provider
+              - config:
+                  id: intelligent-assistant
+                importName: LightspeedDrawerStateExposer
+                module: Legacy
+                mountPoint: application/internal/drawer-state
+              - config:
+                  id: intelligent-assistant
+                  priority: 100
+                importName: LightspeedChatContainer
+                module: Legacy
+                mountPoint: application/internal/drawer-content
+            translationResources:
+              - importName: lightspeedTranslations
+                module: Alpha
+                ref: intelligentAssistantTranslationRef
+  - package: ref://red-hat-developer-hub-backstage-plugin-intelligent-assistant-backend
+    enabled: true
+  # AI Golden Paths: publish:github:pull-request (RHDH 2.1 catalog index, tag 2.1.0--0.9.13)
+  - package: oci://registry.access.redhat.com/rhdh/backstage-plugin-scaffolder-backend-module-github@sha256:e76f713511921928894a72ebe0c1dff630a87df60aadea9cf16131a3718767fc
+    enabled: true
+  # AI Golden Paths demo: guest sign-in (RHDH 2.1 ships it as a plugin, disabled by default).
+  # Demo only; replace with Keycloak OIDC (decision 13).
+  - package: oci://registry.access.redhat.com/rhdh/backstage-plugin-auth-backend-module-guest-provider@sha256:f6fa487a4534c7f4e9c48e13597536dbae07bd167e365b5593a16f790ec47bdc
+    enabled: true
+    pluginConfig:
+      auth:
+        providers:
+          guest:
+            dangerouslyAllowOutsideDevelopment: true
