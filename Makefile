@@ -30,8 +30,14 @@ validate: lint-yaml validate-schemas check-vendor lint-helm render validate-k8s 
 	@echo "make validate: all checks passed"
 
 .PHONY: lint-yaml
-lint-yaml: ## YAML lint (.yamllint)
+lint-yaml: ## YAML lint (.yamllint), including the rendered deployments-repository skeleton
 	yamllint -s .
+	@rm -rf $(BUILD)/deployments-skeleton
+	@scripts/deployments-repo/init.sh $(BUILD)/deployments-skeleton --template-repository example-org/OpenShift_AI_Golden_Paths \
+	  --template-ref 0000000000000000000000000000000000000000 --platform-admins @example-org/platform-admins \
+	  --production-approvers @example-org/production-approvers >/dev/null
+	@# .yamllint ignores build/, so lint the rendered skeleton with an inline config.
+	yamllint -s -d '{extends: default, rules: {document-start: disable, line-length: {max: 140}, truthy: {check-keys: false}, comments: {min-spaces-from-content: 1}}}' $(BUILD)/deployments-skeleton
 
 .PHONY: validate-schemas
 validate-schemas: ## Config files, JSON schemas, catalog entities and templates against their schemas

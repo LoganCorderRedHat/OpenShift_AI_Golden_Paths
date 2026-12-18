@@ -1,5 +1,6 @@
 # yamllint configuration for `make lint-yaml`.
 extends: default
+# platform/deployments-repo/.github/ is a template with @@PLACEHOLDERS@@; make lint-yaml lints it after rendering.
 ignore: |
   .tools/
   build/
@@ -8,6 +9,7 @@ ignore: |
   platform/*/templates/
   tests/ci/fixtures/charts/*/templates/
   schemas/k8s/openapi/
+  platform/deployments-repo/.github/
 rules:
   line-length:
     max: 140
