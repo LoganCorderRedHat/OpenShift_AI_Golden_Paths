@@ -141,3 +141,45 @@ spec:
         - { protocol: TCP, port: {{ . }} }
         {{- end }}
 {{- end }}
+{{- if $qs.network.internetEgress }}
+---
+# Demo exception (docs/decisions.md #33): this Quickstart downloads content at runtime.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agp-allow-egress-internet
+  namespace: {{ $ns }}
+  labels:
+    {{- include "tb.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - {}
+{{- end }}
+{{- range $i, $rule := $qs.network.ingressFrom }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ printf "agp-allow-from-%s" $rule.namespace | trunc 63 | trimSuffix "-" }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "tb.labels" $ | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $rule.namespace }}
+      ports:
+        {{- range $rule.ports }}
+        - { protocol: TCP, port: {{ . }} }
+        {{- end }}
+{{- end }}

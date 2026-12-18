@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ai-golden-paths:schema:values:cpu-hr-assistant",
+  "title": "cpu-hr-assistant: values a request may set",
+  "description": "None yet: the MVP takes the defaults. Model choice and sizing come with shared model endpoints (session 5).",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {}
+}

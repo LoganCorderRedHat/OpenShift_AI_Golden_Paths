@@ -116,7 +116,7 @@ def main() -> int:
         tree.update(app("sandbox", "alpha"))
         tree.update(app("development", "beta", size="medium", values="message: Dev\n"))
         tree.update(app("production", "gamma", owner="team-b", requested_by="bob"))
-        tree.update(app("sandbox", "disabled-one", quickstart="cpu-hr-assistant", values="{}\n"))
+        tree.update(app("sandbox", "disabled-one", quickstart="enterprise-rag", values="{}\n"))
         tree["sandbox/alpha/nested/request.yaml"] = tree["sandbox/alpha/request.yaml"]   # must be excluded
         write_tree(deploy, tree)
 

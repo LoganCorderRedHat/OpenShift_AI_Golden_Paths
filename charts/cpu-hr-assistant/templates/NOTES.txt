@@ -1,0 +1,2 @@
+CPU HR assistant {{ .Values.agp.appName }} ({{ .Values.agp.environment }}) is deploying to {{ .Release.Namespace }}.
+Open it from the OpenShift AI dashboard: Data science projects -> {{ .Release.Namespace }} -> Workbenches -> AnythingLLM.

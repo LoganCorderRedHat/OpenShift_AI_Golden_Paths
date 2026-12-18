@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "cpu-hr-assistant chart values (platform-injected agp.* plus platform-controlled settings)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["agp", "images", "model", "resources", "aiLifecoach", "rag"],
+  "properties": {
+    "global": { "type": "object" },
+    "agp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["appName", "environment", "owner", "labelPrefix", "storageClass"],
+      "properties": {
+        "appName": { "type": "string", "pattern": "^[a-z]([-a-z0-9]{1,38}[a-z0-9])$" },
+        "environment": { "enum": ["sandbox", "development", "production"] },
+        "owner": { "type": "string" },
+        "labelPrefix": { "type": "string" },
+        "storageClass": { "type": "string" }
+      }
+    },
+    "images": { "type": "object" },
+    "model": { "type": "object" },
+    "resources": { "type": "object" },
+    "aiLifecoach": { "type": "object" },
+    "rag": { "type": "object" }
+  }
+}

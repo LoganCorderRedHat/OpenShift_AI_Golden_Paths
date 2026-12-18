@@ -146,8 +146,10 @@ CASES = [
          app("sandbox", "app-six"), "fail", ["OWNER_APP_LIMIT"],
          base={k: v for i in range(1, 6) for k, v in app("sandbox", f"app-{i}x").items()}, d1="#6"),
 
-    Case("disabled-quickstart", "Quickstart not enabled yet (cpu-hr-assistant until session 4)",
-         app("sandbox", "demo-app", quickstart="cpu-hr-assistant", size="medium", values="{}\n"),
+    Case("valid-cpu-hr-assistant", "CPU HR assistant request (session 4 chart) in sandbox, size medium",
+         app("sandbox", "hr-assistant", quickstart="cpu-hr-assistant", size="medium", values="{}\n"), "pass"),
+    Case("disabled-quickstart", "Quickstart not enabled yet (enterprise-rag until session 6)",
+         app("sandbox", "demo-app", quickstart="enterprise-rag", size="medium", values="{}\n"),
          "fail", ["QUICKSTART_DISABLED"]),
     Case("quickstart-env-not-allowed", "smoke-test isn't allowed in production",
          app("production", "demo-app"), "fail", ["QUICKSTART_ENV_NOT_ALLOWED"]),

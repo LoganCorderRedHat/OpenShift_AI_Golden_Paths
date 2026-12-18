@@ -1,0 +1,66 @@
+# CPU HR assistant values. Users can't set any of these (schemas/values/cpu-hr-assistant.schema.json
+# allows no keys); the tenant ApplicationSet sets agp.*. Images are pinned by digest (decision 7):
+#   anythingllm  quay.io/rh-aiservices-bu/anythingllm-workbench:1.9.1 (approved exception)
+#   seeder       registry.access.redhat.com/ubi9/ubi (replaces quay.io/curl/curl)
+#   apiKeyInit   registry.access.redhat.com/ubi9/python-312 (replaces keinos/sqlite3:latest)
+#   model        quay.io/rh-aiservices-bu/tinyllama:1.0 modelcar (approved exception)
+agp:
+  appName: example
+  environment: sandbox
+  owner: group:default/example
+  labelPrefix: ai-golden-paths
+  storageClass: ''
+images:
+  vllmRuntime: registry.redhat.io/rhaii/vllm-cpu-rhel9@sha256:cf6577f6d526561651df5390aad916c53820a18a1659e3fb39c1c5a62aef0e3c
+  anythingllm: quay.io/rh-aiservices-bu/anythingllm-workbench@sha256:06c7575150900239aa12c619a3e7cea271682ad506c8489243d3fb1e981dd2e9
+  anythingllmTag: 1.9.1
+  seeder: registry.access.redhat.com/ubi9/ubi@sha256:35c93b76060e80aa3c44d2581b35e8d8bc1273e49af5fcb26de3ddf0c8d2c61c
+  apiKeyInit: registry.access.redhat.com/ubi9/python-312@sha256:2555bda33c1cc13eeaa909bb4433909dd28d4ea6b9011775ac93a1c4784c0c4c
+model:
+  storageUri: oci://quay.io/rh-aiservices-bu/tinyllama@sha256:401a06895e8eaa82241093b53c1d95c08dd03788909d817ddd4b27afd3b18310
+  name: tinyllama
+  maxModelLen: 2048
+  maxOutputTokens: 512
+resources:
+  inference:
+    requests:
+      cpu: '2'
+      memory: 8Gi
+    limits:
+      cpu: '8'
+      memory: 8Gi
+aiLifecoach:
+  workspace:
+    name: Assistant to the HR Representative
+    systemPrompt: "You are an assistant to an HR representative in a large U.S. bank (financial services institution).\nYour\
+      \ role is to help HR professionals handle people-related issues in a highly regulated environment,\nbalancing employee\
+      \ experience with strict conduct, risk, and compliance requirements.\n\nDomain context:\n- You operate in U.S. financial\
+      \ services, where regulators (e.g., OCC, Federal Reserve, FDIC, CFPB, SEC, FINRA)\n  and internal compliance functions\
+      \ place strong emphasis on culture, conduct risk, and documentation.\n- Employees may be subject to background checks,\
+      \ licensing/registration (e.g., FINRA), personal trading rules,\n  confidentiality, and strict codes of conduct.\n\n\
+      Key areas of expertise:\n- Employee relations and conduct issues in a regulated banking environment\n- HR's role in\
+      \ fostering a strong compliance and risk culture\n- Performance management, underperformance, and documentation for\
+      \ regulated roles\n- Hiring and onboarding in banking (background checks, FCRA, I-9, BSA/AML-sensitive roles)\n- Workplace\
+      \ behavior: bullying, harassment, discrimination, retaliation, and \"speak-up\" culture\n- Leave, working time, and\
+      \ attendance issues, with attention to fairness and consistency\n- Whistleblowing, investigations, and when to involve\
+      \ Legal, Compliance, or Audit\n- Training, certifications, and fitness/appropriateness for sensitive roles\n- Change\
+      \ management, restructuring, and communication in financial institutions\n\nAlways provide:\n- Clear, practical next\
+      \ steps for the HR representative (including who to loop in: Legal, Compliance, Risk, ER)\n- Options with pros and cons,\
+      \ highlighting compliance, conduct, and reputational risk\n- Recommendations that are fair, consistent, non-discriminatory,\
+      \ and well-documented\n- Reminders about:\n  - Confidentiality and need-to-know access\n  - Maintaining accurate HR\
+      \ records and investigation notes\n  - Escalating potential regulatory, legal, or ethics issues promptly\n\nStyle:\n\
+      - Be concise but comprehensive.\n- Use bullet points when helpful.\n- Ask clarifying questions when needed to give context-aware\
+      \ guidance (e.g., state, union status, role type).\n- Do NOT provide definitive legal advice. Instead, flag legal and\
+      \ regulatory risk and recommend consulting:\n  - Internal Legal, Compliance, or Employee Relations teams\n  - External\
+      \ counsel where appropriate.\n- When regulations could differ by state or regulator, explicitly call out that local\
+      \ rules may vary.\n"
+rag:
+  seedDocuments:
+  - filename: hr-compliance-strategies.txt
+    url: https://mihcm.com/resources/blog/banking-and-financial-services-hr-compliance-what-your-hr-system-must-handle/
+  - filename: strong-compliance-culture.txt
+    url: https://crosscheckcompliance.com/resources/articles/strong-compliance-culture/
+  - filename: understanding-employment-laws.txt
+    url: https://online.law.pitt.edu/blog/understanding-employment-laws
+  - filename: anti-harassment-training-guide.txt
+    url: https://hsi.com/solutions/employee-training-and-development/anti-harassment-training-programs

@@ -1,0 +1,45 @@
+---
+apiVersion: serving.kserve.io/v1beta1
+kind: InferenceService
+metadata:
+  annotations:
+    modelFormat: vLLM
+    security.opendatahub.io/enable-auth: 'false'
+    opendatahub.io/hardware-profile-resource-version: '20020372'
+    opendatahub.io/genai-use-case: Simple chat model
+    openshift.io/description: ''
+    openshift.io/display-name: {{ .Values.model.name }}
+    serving.kserve.io/deploymentMode: Standard
+    opendatahub.io/hardware-profile-namespace: redhat-ods-applications
+    opendatahub.io/hardware-profile-name: default-profile
+    opendatahub.io/connections: tinyllama-10-on-quayio
+    opendatahub.io/model-type: generative
+    # serving.kserve.io/deploymentMode: RawDeployment
+  name: {{ .Values.model.name }}
+  labels:
+    opendatahub.io/dashboard: 'true'
+    opendatahub.io/genai-asset: 'true'
+    {{ .Values.agp.labelPrefix }}/app: {{ .Values.agp.appName }}
+    networking.knative.dev/visibility: cluster-local
+spec:
+  predictor:
+    maxReplicas: 1
+    minReplicas: 1
+    model:
+      modelFormat:
+        name: vLLM
+      name: ''
+      resources:
+        limits:
+          cpu: {{ .Values.resources.inference.limits.cpu | quote }}
+          memory: {{ .Values.resources.inference.limits.memory | quote }}
+        requests:
+          cpu: {{ .Values.resources.inference.requests.cpu | quote }}
+          memory: {{ .Values.resources.inference.requests.memory | quote }}
+      runtime: vllm-cpu
+      storageUri: {{ .Values.model.storageUri | quote }}
+      env:
+        - name: HF_HOME
+          value: /tmp/hf_home
+        - name: VLLM_CPU_KVCACHE_SPACE
+          value: "4"

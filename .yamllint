@@ -18,6 +18,7 @@ rules:
     allow-non-breakable-words: true
     ignore: |
       templates/
+      platform/rhdh/dynamic-plugins.yaml
 
   document-start: disable
   truthy:

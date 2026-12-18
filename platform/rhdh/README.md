@@ -10,4 +10,6 @@ Applied to the cluster's Developer Hub (`Backstage` CR `example` in `rhdh-operat
 | `catalog/org.yaml` | Demo users and groups: the guest user in `team-a` |
 | `catalog/location.yaml` | Location listing the rendered templates |
 
+Backstage CR changes (`example` in `rhdh-operator`): `spec.application.appConfig.configMaps: [agp-app-config]`, `spec.application.dynamicPluginsConfigMapName: agp-dynamic-plugins`, `spec.application.extraEnvs.secrets: [agp-rhdh-secrets]`. The Secret holds `GITHUB_TOKEN`: a fine-grained token limited to the deployments repository (Contents and Pull requests: read/write). An administrator creates it; it's never committed.
+
 **Demo shortcuts** (productization roadmap): guest sign-in instead of Keycloak OIDC (decision 13); a personal access token instead of a GitHub App (decision 1); templates served from a branch of the deployments repository.

@@ -47,6 +47,7 @@ On 2026-12-18 the user accepted every recommendation and set the project goal: *
 | 30 | Image policy and disconnected images | recommended | Digest pins everywhere; disconnected sites use ImageDigestMirrorSet, not rewritten references |
 | 31 | Pipeline smoke-test Quickstart | recommended | Platform-owned `smoke-test` (sandbox and development only) |
 | 32 | External Secrets Operator support caveats (affects #2) | needs decision later | Kubernetes provider and generators have no Red Hat support statement; decide by session 5 |
+| 33 | CPU HR assistant demo exceptions | recommended | All egress allowed, static internal API key, model auth off in-namespace; logged as gaps |
 
 ---
 
@@ -559,3 +560,12 @@ The ESO for Red Hat OpenShift 1.3 docs list the providers Red Hat **tested** wit
 - **Generators** (Password) have no support statement.
 
 Both are compiled into the operand. For the demo they're likely fine. For a supported story, use Vault or AWS Secrets Manager. ESO isn't installed yet (admin action).
+
+## 33. CPU HR assistant demo exceptions
+
+**Status:** recommended (session 4 slice, at the user's request for a working demo)
+
+The patched chart (`charts/cpu-hr-assistant`, `PATCHES.md`) passes the manifest policy. Three demo exceptions remain, logged in `docs/productization-roadmap.md`:
+- **All egress allowed** in its namespaces (`network.internetEgress`). The seed Job fetches four public web pages, AnythingLLM downloads its embedding model, and the workbench auth proxy calls the Kubernetes API. Production: mirror the documents and the embedder, then narrow egress to the API server only.
+- **Static internal API key** (upstream's value) between the seed Job and AnythingLLM. It's reachable only inside the namespace.
+- **Model endpoint auth off** inside the namespace. Token auth comes with shared models (session 5, decision 3).

@@ -1,0 +1,12 @@
+apiVersion: v2
+name: cpu-hr-assistant
+description: >-
+  CPU HR assistant for AI Golden Paths: a patched copy of the llm-cpu-serving Quickstart chart
+  (rh-ai-quickstart/llm-cpu-serving @ 3c82804e, Apache-2.0) that runs under Argo CD and the
+  platform policy. Patches are listed in PATCHES.md and docs/upstream-sources.md.
+type: application
+version: 0.1.0
+appVersion: "3c82804e"
+annotations:
+  ai-golden-paths/support-level: community-quickstart
+  ai-golden-paths/upstream: https://github.com/rh-ai-quickstart/llm-cpu-serving/tree/3c82804eb51d7525a5ee470e2dd0a169f6ae55d7/helm

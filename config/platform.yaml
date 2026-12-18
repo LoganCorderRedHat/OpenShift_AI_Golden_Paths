@@ -52,8 +52,7 @@ quickstarts:
   cpu-hr-assistant:
     title: CPU HR assistant
     description: llm-cpu-serving Quickstart (vLLM on CPU + AnythingLLM workbench).
-    enabled: false
-    disabledReason: The wrapper chart is built and tested in session 4.
+    enabled: true
     supportLevel: community-quickstart
     chart: charts/cpu-hr-assistant
     releaseName: cpu-hr-assistant
@@ -62,9 +61,15 @@ quickstarts:
     environments: [sandbox, development, production]
     minimumSize: medium
     namespaceLabels:
-      opendatahub.io/dashboard: "true"   # show as an OpenShift AI project; verified in session 4
+      opendatahub.io/dashboard: "true"   # show as an OpenShift AI project
     network:
       kubeApiEgress: true          # the workbench auth proxy calls TokenReview/SubjectAccessReview
+      # Demo exception (decision 33): the seed Job fetches public web pages and AnythingLLM
+      # downloads its embedding model at runtime.
+      internetEgress: true
+      ingressFrom:                 # from upstream's NetworkPolicy: the OpenShift AI dashboard
+        - namespace: redhat-ods-applications
+          ports: [3001, 8888, 8443]
   enterprise-rag:
     title: Enterprise RAG chatbot
     description: RAG Quickstart (Llama Stack, pgvector, Streamlit UI behind an auth proxy).

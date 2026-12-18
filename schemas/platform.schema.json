@@ -180,6 +180,35 @@
             "properties": {
               "kubeApiEgress": {
                 "type": "boolean"
+              },
+              "internetEgress": {
+                "description": "Allow all egress (runtime downloads). A demo exception to spec A5; see docs/decisions.md #33.",
+                "type": "boolean"
+              },
+              "ingressFrom": {
+                "description": "Extra ingress from named namespaces on given ports.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "namespace",
+                    "ports"
+                  ],
+                  "properties": {
+                    "namespace": {
+                      "type": "string"
+                    },
+                    "ports": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 65535
+                      }
+                    }
+                  }
+                }
               }
             }
           },

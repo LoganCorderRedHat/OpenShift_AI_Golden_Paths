@@ -10,7 +10,7 @@ auth:
 signInPage: guest
 integrations:
   github:
-    - host: @@GIT_HOST@@
+    - host: '@@GIT_HOST@@'
       token: ${GITHUB_TOKEN}
 catalog:
   rules:
