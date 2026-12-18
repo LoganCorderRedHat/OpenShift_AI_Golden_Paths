@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ai-golden-paths:schema:platform:v1alpha1",
+  "title": "AI Golden Paths platform defaults (config/platform.yaml)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "labelPrefix",
+    "environments",
+    "quickstarts",
+    "imagePolicy"
+  ],
+  "$defs": {
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "shortName",
+        "approval",
+        "allowedSizes",
+        "maxAppsPerOwner",
+        "ownerClusterRole"
+      ],
+      "properties": {
+        "shortName": {
+          "type": "string",
+          "pattern": "^[a-z]{2,4}$"
+        },
+        "approval": {
+          "enum": [
+            "auto",
+            "codeowners"
+          ]
+        },
+        "allowedSizes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "maxAppsPerOwner": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ownerClusterRole": {
+          "enum": [
+            "view",
+            "edit",
+            "admin"
+          ]
+        }
+      }
+    },
+    "imagePattern": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pattern"
+      ],
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "minLength": 3
+        },
+        "reason": {
+          "type": "string"
+        },
+        "supportLevel": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "properties": {
+    "labelPrefix": {
+      "type": "string",
+      "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"
+    },
+    "environments": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sandbox",
+        "development",
+        "production"
+      ],
+      "properties": {
+        "sandbox": {
+          "$ref": "#/$defs/environment"
+        },
+        "development": {
+          "$ref": "#/$defs/environment"
+        },
+        "production": {
+          "$ref": "#/$defs/environment"
+        }
+      }
+    },
+    "quickstarts": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][-a-z0-9]{1,40}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "description",
+          "enabled",
+          "supportLevel",
+          "chart",
+          "releaseName",
+          "userValuesSchema",
+          "storageValues",
+          "environments",
+          "minimumSize",
+          "network"
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "disabledReason": {
+            "type": "string"
+          },
+          "supportLevel": {
+            "enum": [
+              "product",
+              "community-quickstart",
+              "custom-integration"
+            ]
+          },
+          "chart": {
+            "type": "string",
+            "pattern": "^charts/[a-z][-a-z0-9]*$"
+          },
+          "releaseName": {
+            "type": "string",
+            "pattern": "^[a-z][-a-z0-9]{0,40}$"
+          },
+          "userValuesSchema": {
+            "type": "string",
+            "pattern": "^schemas/values/[a-z][-a-z0-9]*\\.schema\\.json$"
+          },
+          "storageValues": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)*$"
+            }
+          },
+          "environments": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "sandbox",
+                "development",
+                "production"
+              ]
+            },
+            "minItems": 1
+          },
+          "minimumSize": {
+            "type": "string"
+          },
+          "network": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kubeApiEgress"
+            ],
+            "properties": {
+              "kubeApiEgress": {
+                "type": "boolean"
+              }
+            }
+          },
+          "namespaceLabels": {
+            "description": "Extra labels on the tenant namespace (for example OpenShift AI project settings).",
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "imagePolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requireDigest",
+        "allowed",
+        "exceptions"
+      ],
+      "properties": {
+        "requireDigest": {
+          "type": "boolean"
+        },
+        "allowed": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/imagePattern"
+          }
+        },
+        "exceptions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/imagePattern"
+          }
+        }
+      }
+    }
+  }
+}

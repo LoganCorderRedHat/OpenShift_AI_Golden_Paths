@@ -1,0 +1,87 @@
+# Size profiles. A request picks one with spec.size.
+#
+# Used in two places, so there is one source of truth:
+#   - The platform ApplicationSet passes this file to platform/tenant-baseline as a Helm
+#     values file, which turns the selected profile into the namespace ResourceQuota and
+#     LimitRange.
+#   - CI (scripts/agp/validate.py) checks requests against it: the size must exist, be allowed
+#     in the target environment (config/platform.yaml), and fit the Quickstart's minimum.
+#
+# Order matters: profiles are listed smallest first, and "minimum size" checks use this order.
+# Numbers are sized for the CPU-only demo cluster (61.5 allocatable vCPU, 238 GiB) and are
+# revisited when each Quickstart's wrapper chart lands (sessions 4 and 6).
+sizes:
+  - name: small
+    description: Pipeline checks and lightweight apps
+    quota:
+      requests.cpu: "2"
+      requests.memory: 4Gi
+      limits.cpu: "4"
+      limits.memory: 8Gi
+      requests.storage: 10Gi
+      persistentvolumeclaims: "3"
+      pods: "10"
+      services.loadbalancers: "0"
+      services.nodeports: "0"
+      requests.nvidia.com/gpu: "0"
+    limitRange:
+      containerDefault:            # limits applied when a container sets none
+        cpu: 500m
+        memory: 512Mi
+      containerDefaultRequest:
+        cpu: 50m
+        memory: 128Mi
+      containerMax:
+        cpu: "2"
+        memory: 4Gi
+      pvcMax: 5Gi
+
+  - name: medium
+    description: CPU model serving with one chat front end (CPU HR assistant)
+    quota:
+      requests.cpu: "6"
+      requests.memory: 24Gi
+      limits.cpu: "16"
+      limits.memory: 40Gi
+      requests.storage: 50Gi
+      persistentvolumeclaims: "5"
+      pods: "20"
+      services.loadbalancers: "0"
+      services.nodeports: "0"
+      requests.nvidia.com/gpu: "0"
+    limitRange:
+      containerDefault:
+        cpu: "1"
+        memory: 1Gi
+      containerDefaultRequest:
+        cpu: 100m
+        memory: 256Mi
+      containerMax:
+        cpu: "8"
+        memory: 16Gi
+      pvcMax: 20Gi
+
+  - name: large
+    description: Multi-component apps (RAG with vector database and pipelines)
+    quota:
+      requests.cpu: "12"
+      requests.memory: 48Gi
+      limits.cpu: "32"
+      limits.memory: 96Gi
+      requests.storage: 150Gi
+      persistentvolumeclaims: "10"
+      pods: "40"
+      services.loadbalancers: "0"
+      services.nodeports: "0"
+      requests.nvidia.com/gpu: "0"
+    limitRange:
+      containerDefault:
+        cpu: "1"
+        memory: 1Gi
+      containerDefaultRequest:
+        cpu: 100m
+        memory: 256Mi
+      containerMax:
+        cpu: "16"
+        memory: 48Gi
+      pvcMax: 50Gi

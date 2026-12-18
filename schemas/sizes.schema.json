@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ai-golden-paths:schema:sizes:v1alpha1",
+  "title": "Size profiles (platform/profiles/sizes.yaml)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["sizes"],
+  "$defs": {
+    "quantity": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?(m|k|Ki|M|Mi|G|Gi|T|Ti)?$" },
+    "cpuMem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cpu", "memory"],
+      "properties": { "cpu": { "$ref": "#/$defs/quantity" }, "memory": { "$ref": "#/$defs/quantity" } }
+    }
+  },
+  "properties": {
+    "sizes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "description", "quota", "limitRange"],
+        "properties": {
+          "name": { "type": "string", "pattern": "^[a-z][-a-z0-9]{0,20}$" },
+          "description": { "type": "string" },
+          "quota": {
+            "type": "object",
+            "required": ["requests.cpu", "requests.memory", "limits.cpu", "limits.memory", "requests.storage", "persistentvolumeclaims", "services.loadbalancers", "services.nodeports"],
+            "additionalProperties": { "$ref": "#/$defs/quantity" }
+          },
+          "limitRange": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["containerDefault", "containerDefaultRequest", "containerMax", "pvcMax"],
+            "properties": {
+              "containerDefault": { "$ref": "#/$defs/cpuMem" },
+              "containerDefaultRequest": { "$ref": "#/$defs/cpuMem" },
+              "containerMax": { "$ref": "#/$defs/cpuMem" },
+              "pvcMax": { "$ref": "#/$defs/quantity" }
+            }
+          }
+        }
+      }
+    }
+  }
+}
