@@ -84,8 +84,14 @@ jobs:
           repository: ${{ inputs.template-repository }}
           ref: ${{ inputs.template-ref }}
           path: agp
-          sparse-checkout: config/platform.yaml
+          sparse-checkout: |
+            config/platform.yaml
+            scripts/tools/install-tools.sh
           sparse-checkout-cone-mode: false
+      - name: Install yq (pinned, checksum-verified)
+        run: |
+          AGP_TOOLS_ALL=1 TOOLS_DIR="$RUNNER_TEMP/bin" agp/scripts/tools/install-tools.sh
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - name: Enable auto-merge for auto-approved environments
         env:
           GH_TOKEN: ${{ github.token }}
