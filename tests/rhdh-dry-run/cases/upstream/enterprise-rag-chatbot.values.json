@@ -1,0 +1,1 @@
+{"name": "rag", "owner": "group:default/team-a", "openshiftCluster": "https://api.example.com:6443", "namespace": "rag", "githubToken": "FAKE_TOKEN_FOR_TEST", "s3AccessKey": "FAKE_ACCESS_KEY", "s3SecretKey": "FAKE_SECRET_KEY", "repoUrl": "github.com?owner=example&repo=rag"}

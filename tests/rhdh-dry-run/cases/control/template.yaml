@@ -1,0 +1,22 @@
+# Known-good template. If this fails, the problem is the test setup,
+# not the template under test.
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: agp-control
+  title: Harness control template
+spec:
+  owner: group:default/platform
+  type: service
+  parameters:
+    - properties:
+        name:
+          type: string
+          default: demo
+  steps:
+    - id: generate
+      action: fetch:template
+      input:
+        url: ./skeleton
+        values:
+          name: ${{ parameters.name }}

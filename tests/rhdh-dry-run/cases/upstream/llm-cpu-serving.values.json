@@ -1,0 +1,1 @@
+{"name": "hr-assistant", "owner": "group:default/team-a", "openshiftCluster": "https://api.example.com:6443", "namespace": "hr-assistant", "repoUrl": "github.com?owner=example&repo=hr-assistant"}

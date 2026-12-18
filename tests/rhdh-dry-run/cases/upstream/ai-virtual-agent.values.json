@@ -1,0 +1,1 @@
+{"name": "agent", "owner": "group:default/team-a", "openshiftCluster": "https://api.example.com:6443", "namespace": "agent", "repoUrl": "github.com?owner=example&repo=agent"}
