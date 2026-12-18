@@ -15,6 +15,7 @@
 | `inferenceservice.yaml` | App label | Developer Hub Kubernetes plugin |
 | `anythingllm-secret.yaml` | Model URL uses port `:8080` | OpenShift AI 3.6 makes the predictor Service headless, so port 80 is refused (found on the cluster) |
 | `workbench.yaml` | `AGP_CONFIG_CHECKSUM` env var | Restarts the workbench when its config Secret changes |
+| `workbench.yaml` | `postStart` hook patches Vite's preload helper to the `/notebook/<ns>/anythingllm/` prefix | OpenShift AI 3.x serves workbenches through a shared gateway path; the image's own prefix rewrite misses the helper, so the UI failed with "Unable to preload CSS for /skeleton.css" (found on the cluster) |
 | `imagestream.yaml` (new) | Project-scoped `anythingllm-workbench` ImageStream, pinned by digest | The dashboard showed "Notebook image deleted": the Notebook's annotations reference this image and upstream never creates it |
 | `values.yaml` | All images and the modelcar pinned by digest; `agp.*` block | Decision 7 |
 

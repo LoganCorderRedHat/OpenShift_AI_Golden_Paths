@@ -100,6 +100,21 @@ spec:
                 name: tinyllama-vllm-cpu
           image: "{{ .Values.images.anythingllm }}"
           workingDir: /opt/app-root/src
+          # AGP patch: OpenShift AI 3.x serves workbenches through a shared gateway under
+          # /notebook/<namespace>/<name>/. The image rewrites its bundle for that prefix at startup
+          # but misses Vite's preload helper, so the UI asks the gateway root for /skeleton.css and
+          # fails ("Unable to preload CSS"). Patch the helper once the image's rewrite has run.
+          lifecycle:
+            postStart:
+              exec:
+                command:
+                  - /bin/sh
+                  - -c
+                  - |
+                    F=/app/server/public/index.js
+                    P="/notebook/{{ .Release.Namespace }}/anythingllm/"
+                    for i in $(seq 1 60); do grep -q "notebook/{{ .Release.Namespace }}/anythingllm" "$F" && break; sleep 2; done
+                    sed -i "s#return\"/\"+e#return\"$P\"+e#" "$F" || true
         {{- if not (.Capabilities.APIVersions.Has "datasciencecluster.opendatahub.io/v2") }}
         - resources:
             limits:
