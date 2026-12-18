@@ -1,0 +1,22 @@
+# Persistent data survives application removal and updates (spec WP2 lifecycle rules):
+#   Delete=false  Argo CD leaves the PVC in place when the Application is deleted.
+#   Prune=false   Argo CD never prunes it on sync, even if it disappears from the chart.
+#   helm.sh/resource-policy: keep  the same intent for plain Helm users.
+# Deleting the data is an explicit, separate administrator action (docs/test-procedures).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: smoke-test-data
+  labels:
+    {{- include "smoke-test.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-options: Delete=false,Prune=false
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: [ReadWriteOnce]
+  {{- with .Values.agp.storageClass }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.storage.size }}

@@ -1,0 +1,13 @@
+# Developer Hub entity, discovered from the default branch after merge (decision 5).
+# Session 3 adds the Kubernetes/Topology and Argo CD annotations.
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: hello-golden-paths
+  namespace: default
+  description: Pipeline smoke test for the AI Golden Paths GitOps framework
+  tags: [ai-golden-paths, smoke-test, sandbox]
+spec:
+  type: service
+  lifecycle: experimental
+  owner: group:default/team-a

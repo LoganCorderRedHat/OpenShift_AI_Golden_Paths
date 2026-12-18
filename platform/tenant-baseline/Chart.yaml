@@ -1,0 +1,11 @@
+apiVersion: v2
+name: tenant-baseline
+description: >-
+  Platform-owned namespace baseline for one AI Golden Paths application: the Namespace with
+  ownership labels, ResourceQuota and LimitRange from the size profile, the owner group's
+  RoleBinding, and deny-by-default NetworkPolicies with the required allows. Deployed by the
+  platform ApplicationSet before any tenant workload.
+type: application
+version: 0.1.0
+annotations:
+  ai-golden-paths/support-level: custom-integration

@@ -1,0 +1,41 @@
+name: ai-virtual-agent
+version: 1.1.19
+repository: https://github.com/rh-ai-quickstart/ai-virtual-agent
+commit: 81f173c8572d37f2c4cccd11cf42b385894d0912
+tag: v1.1.19
+chartPath: deploy/cluster/helm
+license:
+  spdx: MIT
+  upstreamFile: LICENSE
+  vendoredAs: LICENSE.upstream
+subcharts:
+  - name: pgvector
+    version: 0.5.5
+    repository: https://rh-ai-quickstart.github.io/ai-architecture-charts
+    sha256: f79eeeb065d6eb049b08b08beb967f2899959524d0269695d2fefa52b7c513ec
+  - name: mcp-servers
+    version: 0.5.15
+    repository: https://rh-ai-quickstart.github.io/ai-architecture-charts
+    sha256: 2574558771537ced7844eb6ac42317e6369f37d036c141bd74d7b674aaa0d311
+  - name: llm-service
+    version: 0.5.10
+    repository: https://rh-ai-quickstart.github.io/ai-architecture-charts
+    sha256: 1fd6d24f3e7fa38a927f11746accaf033fee04bf7f428ba11c3a59122fa185b3
+  - name: llama-stack
+    version: 0.8.6
+    repository: https://rh-ai-quickstart.github.io/ai-architecture-charts
+    sha256: 907cb6b41d25e4dd55d9f857b3131525428ad4d05c94295d74e4f3f2d4de01e6
+  - name: configure-pipeline
+    version: 0.6.0
+    repository: https://rh-ai-quickstart.github.io/ai-architecture-charts
+    sha256: 2ac4b35891a97bc6158f375b2f4d63029de31c5f8b9318f26db1a806ad370802
+  - name: ingestion-pipeline
+    version: 0.7.9
+    repository: https://rh-ai-quickstart.github.io/ai-architecture-charts
+    sha256: 4bb05edc72baa8fcb87dc29c3219ce23957119c328910edd50f3ea00b28ac76c
+  - name: oracle-db
+    version: 0.5.5
+    repository: https://rh-ai-quickstart.github.io/ai-architecture-charts
+    sha256: b275a9211ca1f6403274f469bbb0787b182961e94719d67d49356881da015fab
+renamedAtVendoring: []
+localModifications: 'none: file contents are pristine; patches live in the wrapper charts'

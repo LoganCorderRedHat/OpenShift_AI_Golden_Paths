@@ -1,0 +1,11 @@
+apiVersion: v2
+name: smoke-test
+description: >-
+  Platform-owned smoke test for the AI Golden Paths GitOps pipeline. A UBI httpd Deployment
+  with a PersistentVolumeClaim, used to prove request -> pull request -> CI -> merge -> reconcile,
+  removal, and data retention without OpenShift AI.
+type: application
+version: 0.1.0
+appVersion: "1"
+annotations:
+  ai-golden-paths/support-level: custom-integration

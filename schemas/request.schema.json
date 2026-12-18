@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ai-golden-paths:schema:request:v1alpha1",
+  "title": "AI Golden Paths deployment request",
+  "description": "request.yaml in each deployments-repository application directory (<environment>/<name>/request.yaml). Developer Hub generates it; CI validates it. Cross-file rules (directory names, ownership, duplicates, size limits) are enforced by scripts/agp/validate.py, not by this schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["apiVersion", "kind", "metadata", "spec"],
+  "properties": {
+    "apiVersion": { "const": "ai-golden-paths/v1alpha1" },
+    "kind": { "const": "DeploymentRequest" },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": {
+          "description": "Application name. Must equal the directory name. Lowercase DNS label, 3-40 characters, starting with a letter.",
+          "type": "string",
+          "pattern": "^[a-z]([-a-z0-9]{1,38}[a-z0-9])$"
+        },
+        "annotations": {
+          "description": "Informational only (for example the Developer Hub task ID). Never used for authorization.",
+          "type": "object",
+          "additionalProperties": { "type": "string", "maxLength": 512 },
+          "propertyNames": { "pattern": "^([a-z0-9.-]+/)?[A-Za-z0-9][-A-Za-z0-9_.]{0,62}$" },
+          "maxProperties": 20
+        }
+      }
+    },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["quickstart", "environment", "owner", "requestedBy", "operation", "size"],
+      "properties": {
+        "quickstart": {
+          "description": "Catalog entry in config/platform.yaml (quickstarts). CI rejects unknown or disabled entries.",
+          "type": "string",
+          "pattern": "^[a-z][-a-z0-9]{1,40}$"
+        },
+        "environment": {
+          "description": "Must equal the top-level directory.",
+          "enum": ["sandbox", "development", "production"]
+        },
+        "owner": {
+          "description": "Owning team as a Developer Hub group entity reference.",
+          "type": "string",
+          "pattern": "^group:[a-z0-9][-a-z0-9]{0,62}/[a-z0-9][-a-z0-9]{0,62}$"
+        },
+        "requestedBy": {
+          "description": "Requester as a Developer Hub user entity reference. Developer Hub writes it from ${{ user.ref }} (server-side identity).",
+          "type": "string",
+          "pattern": "^user:[a-z0-9][-a-z0-9]{0,62}/[a-z0-9][-a-z0-9._]{0,62}$"
+        },
+        "operation": {
+          "description": "What this change does. 'create' fails CI if the application already exists; 'update' fails if it doesn't.",
+          "enum": ["create", "update"]
+        },
+        "size": {
+          "description": "Size profile (platform/profiles/sizes.yaml). Sets the namespace ResourceQuota and LimitRange. Each environment allows a subset.",
+          "type": "string",
+          "pattern": "^[a-z][-a-z0-9]{0,20}$"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 300
+        }
+      }
+    }
+  }
+}

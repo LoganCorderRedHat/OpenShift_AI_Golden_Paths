@@ -1,0 +1,36 @@
+{{- include "agp.requireInputs" . -}}
+{{- if .Values.bootstrap.namespaceProvisionerClusterRole }}
+# Lets an Argo CD application controller without default cluster-scoped permissions create and
+# label tenant namespaces. Off by default (values.yaml: bootstrap.namespaceProvisionerClusterRole).
+# The controller gets write access inside a namespace only once the namespace carries
+# argocd.argoproj.io/managed-by, which the GitOps operator then backs with a namespaced Role.
+#
+# Kubernetes RBAC can't restrict namespace creation by name; the agp-platform AppProject does
+# (clusterResourceWhitelist name: <prefix>*). No delete verb: tenant namespaces are kept on
+# removal so persistent data survives (Delete=false); deleting one is an administrator action.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: agp-argocd-namespace-provisioner
+  labels:
+    {{- include "agp.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: [namespaces]
+    verbs: [get, list, watch, create, patch, update]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: agp-argocd-namespace-provisioner
+  labels:
+    {{- include "agp.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: agp-argocd-namespace-provisioner
+subjects:
+  - kind: ServiceAccount
+    name: {{ .Values.gitops.controllerServiceAccount }}
+    namespace: {{ .Values.gitops.argocdNamespace }}
+{{- end }}

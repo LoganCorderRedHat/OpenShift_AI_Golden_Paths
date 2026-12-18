@@ -1,0 +1,9 @@
+# Platform administrators own everything by default: workflows, platform-config, this file.
+*                @@PLATFORM_ADMINS@@
+
+# Self-service environments: no owners, so pull requests merge on passing CI alone (auto-merge).
+/sandbox/
+/development/
+
+# Production changes need a production approver (decision 1).
+/production/     @@PRODUCTION_APPROVERS@@

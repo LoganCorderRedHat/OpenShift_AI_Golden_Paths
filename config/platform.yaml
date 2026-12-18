@@ -1,0 +1,116 @@
+# Platform defaults: the same for every site that installs AI Golden Paths.
+# Site-specific values (cluster, domain, repositories, storage, registries, model endpoints)
+# live in a site file instead. See config/README.md and schemas/platform.schema.json.
+#
+# Consumers:
+#   - scripts/agp/validate.py (deployments-repository CI)
+#   - platform/gitops (bootstrap chart: ApplicationSets and AppProjects), via scripts/agp/bootstrap.py
+
+# Prefix for labels and annotations this project sets on cluster objects.
+# A bare DNS label (no dots), so it doesn't claim a domain the project doesn't own.
+labelPrefix: ai-golden-paths
+
+environments:
+  sandbox:
+    shortName: sbx                 # namespace = <site namespacePrefix><shortName>-<app>
+    approval: auto                 # auto-merge once required CI checks pass (decision 1)
+    allowedSizes: [small, medium]
+    maxAppsPerOwner: 5
+    ownerClusterRole: view         # ClusterRole the owner group gets in the namespace
+  development:
+    shortName: dev
+    approval: auto                 # same as sandbox (decision 11)
+    allowedSizes: [small, medium]
+    maxAppsPerOwner: 5
+    ownerClusterRole: view
+  production:
+    shortName: prd
+    approval: codeowners           # CODEOWNERS approval on production/ plus passing CI
+    allowedSizes: [small, medium, large]
+    maxAppsPerOwner: 10
+    ownerClusterRole: view
+
+# The Quickstart catalog. CI rejects requests for unknown or disabled entries.
+# Only enabled entries are wired into the tenant ApplicationSet at bootstrap.
+quickstarts:
+  smoke-test:
+    title: GitOps pipeline smoke test
+    description: >-
+      Platform-owned check of the request -> pull request -> CI -> merge -> reconcile path.
+      A UBI httpd Deployment with a PersistentVolumeClaim, so removal and data retention can
+      be tested without OpenShift AI.
+    enabled: true
+    supportLevel: custom-integration
+    chart: charts/smoke-test
+    releaseName: smoke-test
+    userValuesSchema: schemas/values/smoke-test.schema.json
+    storageValues: [storage.size]  # user values that are PVC sizes; checked against the size profile
+    environments: [sandbox, development]
+    minimumSize: small
+    network:
+      kubeApiEgress: false
+  cpu-hr-assistant:
+    title: CPU HR assistant
+    description: llm-cpu-serving Quickstart (vLLM on CPU + AnythingLLM workbench).
+    enabled: false
+    disabledReason: The wrapper chart is built and tested in session 4.
+    supportLevel: community-quickstart
+    chart: charts/cpu-hr-assistant
+    releaseName: cpu-hr-assistant
+    userValuesSchema: schemas/values/cpu-hr-assistant.schema.json
+    storageValues: []
+    environments: [sandbox, development, production]
+    minimumSize: medium
+    namespaceLabels:
+      opendatahub.io/dashboard: "true"   # show as an OpenShift AI project; verified in session 4
+    network:
+      kubeApiEgress: true          # the workbench auth proxy calls TokenReview/SubjectAccessReview
+  enterprise-rag:
+    title: Enterprise RAG chatbot
+    description: RAG Quickstart (Llama Stack, pgvector, Streamlit UI behind an auth proxy).
+    enabled: false
+    disabledReason: The wrapper chart is built and tested in session 6.
+    supportLevel: community-quickstart
+    chart: charts/enterprise-rag
+    releaseName: rag
+    userValuesSchema: schemas/values/enterprise-rag.schema.json
+    storageValues: []
+    environments: [sandbox, development, production]
+    minimumSize: medium
+    network:
+      kubeApiEgress: true
+  ai-virtual-agent:
+    title: AI virtual agent
+    description: ai-virtual-agent Quickstart. Stretch goal (decision 19).
+    enabled: false
+    disabledReason: Stretch goal; built in session 7 if time allows.
+    supportLevel: community-quickstart
+    chart: charts/ai-virtual-agent
+    releaseName: ai-virtual-agent
+    userValuesSchema: schemas/values/ai-virtual-agent.schema.json
+    storageValues: []
+    environments: [sandbox, development, production]
+    minimumSize: large
+    network:
+      kubeApiEgress: true
+
+# Approved container image sources (decision 9), checked by CI on rendered manifests.
+# Sites may add their own registries in the site file (imagePolicy.additionalAllowed).
+# Disconnected sites keep these references and redirect pulls with ImageDigestMirrorSet,
+# which is why every image must be pinned by digest.
+imagePolicy:
+  requireDigest: true
+  allowed:
+    - pattern: registry.redhat.io/*
+      supportLevel: product
+    - pattern: registry.access.redhat.com/*
+      supportLevel: product
+  exceptions:                        # approved for the demo; each one is a productization gap
+    - pattern: quay.io/rh-ai-quickstart/*
+      reason: Community Quickstart images (decision 9)
+    - pattern: quay.io/rh-aiservices-bu/*
+      reason: Community Quickstart images, including modelcar model images (decision 9)
+    - pattern: docker.io/pgvector/pgvector
+      reason: Vector database for RAG and the virtual agent until a Red Hat image qualifies (decision 9)
+    - pattern: docker.io/ogxai/distribution-starter
+      reason: Llama Stack (OGX) server used by RAG and the virtual agent; evaluate the OpenShift AI 3.6 OGX image instead (decision 9)

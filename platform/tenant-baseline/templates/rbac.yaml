@@ -1,0 +1,20 @@
+{{- $env := include "tb.environment" . | fromYaml -}}
+# The owner group's access. GitOps owns the namespace, so the default is read-only (view):
+# with edit, team members could add NetworkPolicies Argo CD doesn't track or prune.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: agp-owner
+  namespace: {{ .Values.app.namespace }}
+  labels:
+    {{- include "tb.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: {{ include "tb.ownerGroup" . }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ $env.ownerClusterRole }}

@@ -1,0 +1,28 @@
+# The platform ApplicationSet renders this chart with three inputs, in increasing precedence:
+#   1. valueFiles: config/platform.yaml (environments, quickstarts, labelPrefix) and
+#      platform/profiles/sizes.yaml (sizes), read from the template repository at the same
+#      revision CI validates against.
+#   2. valuesObject: site settings baked in at bootstrap (argocdInstance, kubeApiEgress).
+#   3. parameters: the application's fields, from the request's path and request.yaml.
+# The defaults below exist only so `helm template` works standalone.
+
+app:
+  name: example
+  environment: sandbox
+  namespace: agp-sbx-example
+  owner: group:default/example
+  requestedBy: user:default/example
+  quickstart: smoke-test
+  size: small
+  description: ""
+
+site:
+  argocdInstance: openshift-gitops
+  kubeApiEgress:
+    cidrs: []
+    ports: [6443]
+
+labelPrefix: ai-golden-paths
+environments: {}
+quickstarts: {}
+sizes: []

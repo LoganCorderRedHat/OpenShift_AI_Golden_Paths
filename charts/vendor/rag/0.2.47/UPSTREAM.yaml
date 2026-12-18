@@ -1,0 +1,38 @@
+name: rag
+version: 0.2.47
+repository: https://github.com/rh-ai-quickstart/RAG
+commit: a57760e90f92d5f78b34ac3b1318103fb965e2e4
+tag: v0.2.47
+chartPath: deploy/helm/rag
+license:
+  spdx: MIT
+  upstreamFile: LICENSE
+  vendoredAs: LICENSE.upstream
+subcharts:
+  - name: pgvector
+    version: 0.5.6
+    repository: https://rh-ai-quickstart.github.io/ai-architecture-charts
+    sha256: 7dc7f0045b13e8eae230dfcec9b60e9fdbe49431a420e05228b539fec902f897
+  - name: llm-service
+    version: 0.5.10
+    repository: https://rh-ai-quickstart.github.io/ai-architecture-charts
+    sha256: 1fd6d24f3e7fa38a927f11746accaf033fee04bf7f428ba11c3a59122fa185b3
+  - name: configure-pipeline
+    version: 0.6.0
+    repository: https://rh-ai-quickstart.github.io/ai-architecture-charts
+    sha256: 2ac4b35891a97bc6158f375b2f4d63029de31c5f8b9318f26db1a806ad370802
+  - name: ingestion-pipeline
+    version: 0.7.5
+    repository: https://rh-ai-quickstart.github.io/ai-architecture-charts
+    sha256: 28a11ace1b8363e9ef5e01cb0a16da5344ab6218777cc2b3cbe53bfd63bd4cf0
+  - name: llama-stack
+    version: 0.8.7
+    repository: https://rh-ai-quickstart.github.io/ai-architecture-charts
+    sha256: 25a195784be97c8358290f3f01fe9720be4e40fb4fbee6753d10ccf3713672ad
+  - name: mcp-servers
+    version: 0.5.18
+    repository: https://rh-ai-quickstart.github.io/ai-architecture-charts
+    sha256: 71790bfafb8f54e12788aff3e507d57ae1c2b53c0e30a17f4f6b8464c044f1aa
+renamedAtVendoring:
+  - .gitignore -> .gitignore.upstream
+localModifications: 'none: file contents are pristine; patches live in the wrapper charts'

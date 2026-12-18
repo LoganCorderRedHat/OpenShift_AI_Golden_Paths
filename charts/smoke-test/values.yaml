@@ -1,0 +1,24 @@
+# Platform-injected values. The tenant ApplicationSet sets these from the request's directory
+# and the site file. Requests can't set them: schemas/values/smoke-test.schema.json rejects
+# the key, and the ApplicationSet's values take precedence over the request's values file.
+agp:
+  appName: example
+  environment: sandbox
+  owner: group:default/example
+  labelPrefix: ai-golden-paths
+  storageClass: ""          # "" = cluster default StorageClass
+
+# User-settable (allowlisted in schemas/values/smoke-test.schema.json).
+message: Hello from AI Golden Paths
+storage:
+  size: 1Gi
+
+# Platform-controlled. Pinned by digest (decision 7). Manifest list digest, multi-arch.
+image: registry.access.redhat.com/ubi9/httpd-24@sha256:5de196bc5728afdb52ffbf4cce319c181e9977791b4a2cb7b1f8cd7beef40f75
+resources:
+  requests:
+    cpu: 20m
+    memory: 64Mi
+  limits:
+    cpu: 200m
+    memory: 256Mi

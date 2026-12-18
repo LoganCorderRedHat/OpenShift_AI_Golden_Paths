@@ -1,0 +1,16 @@
+# Developer Hub entity for this repository. Session 3 adds the Location that registers the
+# Software Templates under templates/ (administrator-controlled template location).
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: ai-golden-paths
+  title: AI Golden Paths
+  description: >-
+    Self-service AI catalog: Developer Hub templates deploy Red Hat AI Quickstarts through
+    OpenShift GitOps onto OpenShift AI. Holds the templates, platform configuration, wrapper
+    charts, schemas, policies, and tests.
+  tags: [ai, gitops, openshift-ai, golden-path]
+spec:
+  type: library
+  lifecycle: experimental
+  owner: group:default/platform-admins

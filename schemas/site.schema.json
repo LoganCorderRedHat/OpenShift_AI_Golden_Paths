@@ -1,0 +1,173 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ai-golden-paths:schema:site:v1alpha1",
+  "title": "AI Golden Paths site file",
+  "description": "Everything specific to one installation. The real file lives in the private deployments repository at platform-config/site.yaml; examples are in config/sites/.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["site", "cluster", "git", "gitops", "storage", "registries", "imagePolicy", "models", "hardwareProfiles", "network", "identity"],
+  "$defs": {
+    "url": { "type": "string", "pattern": "^https://[^\\s]+$" },
+    "repo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "revision"],
+      "properties": {
+        "url": { "$ref": "#/$defs/url" },
+        "revision": { "type": "string", "minLength": 1 }
+      }
+    },
+    "dnsLabel": { "type": "string", "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", "maxLength": 63 },
+    "groupRef": { "type": "string", "pattern": "^group:[a-z0-9][-a-z0-9]{0,62}/[a-z0-9][-a-z0-9]{0,62}$" },
+    "imagePattern": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pattern", "reason"],
+      "properties": { "pattern": { "type": "string", "minLength": 3 }, "reason": { "type": "string", "minLength": 3 } }
+    },
+    "destination": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["destinationName"],
+      "properties": { "destinationName": { "type": "string", "minLength": 1 } }
+    }
+  },
+  "properties": {
+    "site": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "connectivity"],
+      "properties": {
+        "name": { "$ref": "#/$defs/dnsLabel" },
+        "connectivity": { "enum": ["connected", "disconnected"] }
+      }
+    },
+    "cluster": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "apiURL", "appsDomain"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "apiURL": { "$ref": "#/$defs/url" },
+        "appsDomain": { "type": "string", "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)+$" }
+      }
+    },
+    "git": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "host", "organization", "templateRepo", "deploymentsRepo"],
+      "properties": {
+        "provider": { "enum": ["github"] },
+        "host": { "type": "string", "minLength": 1 },
+        "organization": { "type": "string", "minLength": 1 },
+        "templateRepo": { "$ref": "#/$defs/repo" },
+        "deploymentsRepo": { "$ref": "#/$defs/repo" }
+      }
+    },
+    "gitops": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["argocdNamespace", "controllerServiceAccount", "namespacePrefix", "pollIntervalSeconds", "environments"],
+      "properties": {
+        "argocdNamespace": { "$ref": "#/$defs/dnsLabel" },
+        "controllerServiceAccount": { "$ref": "#/$defs/dnsLabel" },
+        "namespacePrefix": { "type": "string", "pattern": "^[a-z][-a-z0-9]{0,10}-$" },
+        "pollIntervalSeconds": { "type": "integer", "minimum": 15, "maximum": 3600 },
+        "environments": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["sandbox", "development", "production"],
+          "properties": {
+            "sandbox": { "$ref": "#/$defs/destination" },
+            "development": { "$ref": "#/$defs/destination" },
+            "production": { "$ref": "#/$defs/destination" }
+          }
+        }
+      }
+    },
+    "storage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["defaultClass", "rwxClass"],
+      "properties": { "defaultClass": { "type": "string" }, "rwxClass": { "type": "string" } }
+    },
+    "registries": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mirrors"],
+      "properties": {
+        "mirrors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["source", "mirror"],
+            "properties": { "source": { "type": "string" }, "mirror": { "type": "string" } }
+          }
+        }
+      }
+    },
+    "imagePolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["additionalAllowed"],
+      "properties": { "additionalAllowed": { "type": "array", "items": { "$ref": "#/$defs/imagePattern" } } }
+    },
+    "helm": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "chartSources": { "type": "array", "items": { "type": "string" } } }
+    },
+    "models": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["artifactRegistry", "sharedEndpoints"],
+      "properties": {
+        "artifactRegistry": { "type": "string" },
+        "sharedEndpoints": { "type": "array", "items": { "type": "object" } }
+      }
+    },
+    "hardwareProfiles": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["available"],
+      "properties": {
+        "available": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "type"],
+            "properties": { "name": { "$ref": "#/$defs/dnsLabel" }, "type": { "enum": ["cpu", "gpu"] } }
+          }
+        }
+      }
+    },
+    "network": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kubeApiEgress"],
+      "properties": {
+        "kubeApiEgress": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["cidrs", "ports"],
+          "properties": {
+            "cidrs": { "type": "array", "items": { "type": "string", "pattern": "^[0-9a-fA-F:.]+/[0-9]{1,3}$" } },
+            "ports": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 65535 } }
+          }
+        }
+      }
+    },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["membershipSource", "trustedSubmitters", "platformAdminGroups"],
+      "properties": {
+        "membershipSource": { "enum": ["file"] },
+        "trustedSubmitters": { "type": "array", "items": { "type": "string", "pattern": "^[A-Za-z0-9][-A-Za-z0-9]*(\\[bot\\])?$" } },
+        "platformAdminGroups": { "type": "array", "items": { "$ref": "#/$defs/groupRef" }, "minItems": 1 }
+      }
+    }
+  }
+}

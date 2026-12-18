@@ -1,0 +1,20 @@
+# Runs the AI Golden Paths validator, pinned to a commit of the template repository.
+# Changing the pin changes the policy, so this file is owned by platform administrators (CODEOWNERS).
+name: validate
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validate:
+    uses: @@TEMPLATE_REPOSITORY@@/.github/workflows/validate-deployments.yml@@@TEMPLATE_REF@@
+    with:
+      template-repository: @@TEMPLATE_REPOSITORY@@
+      template-ref: @@TEMPLATE_REF@@
+    permissions:
+      contents: write          # auto-merge job only; the validate job runs read-only
+      pull-requests: write

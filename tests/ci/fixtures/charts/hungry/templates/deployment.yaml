@@ -1,0 +1,16 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hungry
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: hungry } }
+  template:
+    metadata: { labels: { app: hungry } }
+    spec:
+      containers:
+        - name: app
+          image: registry.access.redhat.com/ubi9/httpd-24@sha256:5de196bc5728afdb52ffbf4cce319c181e9977791b4a2cb7b1f8cd7beef40f75
+          resources:
+            requests: { cpu: 1500m, memory: 1Gi }
+            limits: { cpu: "3", memory: 2Gi }

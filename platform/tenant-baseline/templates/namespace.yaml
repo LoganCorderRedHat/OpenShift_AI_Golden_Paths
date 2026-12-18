@@ -1,0 +1,25 @@
+{{- $qs := include "tb.quickstart" . | fromYaml -}}
+{{- $p := .Values.labelPrefix -}}
+# The namespace outlives the Application (Delete=false), so PersistentVolumeClaims and other
+# persistent data survive removal. Deleting it is an explicit administrator action.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.app.namespace }}
+  labels:
+    {{- include "tb.labels" . | nindent 4 }}
+    {{ $p }}/owner: {{ include "tb.ownerGroup" . }}
+    {{ $p }}/quickstart: {{ .Values.app.quickstart }}
+    # Lets the OpenShift GitOps operator grant this Argo CD instance write access here.
+    argocd.argoproj.io/managed-by: {{ .Values.site.argocdInstance }}
+    {{- with $qs.namespaceLabels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-10"
+    argocd.argoproj.io/sync-options: Delete=false,Prune=false
+    openshift.io/display-name: {{ .Values.app.name | quote }}
+    openshift.io/description: {{ .Values.app.description | default (printf "AI Golden Paths %s (%s)" .Values.app.quickstart .Values.app.environment) | quote }}
+    {{ $p }}/owner-ref: {{ .Values.app.owner | quote }}
+    {{ $p }}/requested-by: {{ .Values.app.requestedBy | quote }}
+    {{ $p }}/size: {{ .Values.app.size | quote }}

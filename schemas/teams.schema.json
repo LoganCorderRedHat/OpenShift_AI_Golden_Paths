@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ai-golden-paths:schema:teams:v1alpha1",
+  "title": "Team membership for the CI ownership check",
+  "description": "platform-config/teams.yaml in the deployments repository (identity.membershipSource: file). Platform admins own it through CODEOWNERS. Session 3 adds the Developer Hub catalog as a source.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["users", "groups"],
+  "properties": {
+    "users": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ref"],
+        "properties": {
+          "ref": { "type": "string", "pattern": "^user:[a-z0-9][-a-z0-9]{0,62}/[a-z0-9][-a-z0-9._]{0,62}$" },
+          "github": { "description": "GitHub login, used when this user opens a pull request directly.", "type": "string", "pattern": "^[A-Za-z0-9][-A-Za-z0-9]*$" }
+        }
+      }
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ref", "members"],
+        "properties": {
+          "ref": { "type": "string", "pattern": "^group:[a-z0-9][-a-z0-9]{0,62}/[a-z0-9][-a-z0-9]{0,62}$" },
+          "members": { "type": "array", "items": { "type": "string", "pattern": "^user:[a-z0-9][-a-z0-9]{0,62}/[a-z0-9][-a-z0-9._]{0,62}$" } }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,25 @@
+# Template repository CI: every offline check (`make validate`) on pull requests and on main.
+name: validate
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0              # gitleaks scans the history
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install tools (pinned, checksum-verified)
+        run: |
+          pip install -r scripts/agp/requirements.txt yamllint==1.38.0
+          AGP_TOOLS_ALL=1 scripts/tools/install-tools.sh
+          echo "$PWD/.tools/bin" >> "$GITHUB_PATH"
+      - name: make validate
+        run: make validate

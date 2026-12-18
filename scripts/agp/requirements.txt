@@ -1,0 +1,3 @@
+# Python dependencies for scripts/agp (CI installs these; tested with the versions below).
+PyYAML==6.0.3
+jsonschema==4.26.0
