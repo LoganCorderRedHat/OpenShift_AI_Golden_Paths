@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: smoke-test-content
+  labels:
+    {{- include "smoke-test.labels" . | nindent 4 }}
+data:
+  index.html: |
+    <!doctype html>
+    <html><head><title>{{ .Values.agp.appName }}</title></head>
+    <body>
+    <h1>{{ .Values.message }}</h1>
+    <p>Application {{ .Values.agp.appName }} ({{ .Values.agp.environment }}), owned by {{ .Values.agp.owner }}.</p>
+    <p>Deployed by OpenShift GitOps from the AI Golden Paths deployments repository.</p>
+    </body></html>

@@ -1,0 +1,31 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "smoke-test chart values (platform-injected + allowlisted user values)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["agp", "message", "storage", "image", "resources"],
+  "properties": {
+    "global": { "type": "object" },
+    "agp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["appName", "environment", "owner", "labelPrefix", "storageClass"],
+      "properties": {
+        "appName": { "type": "string", "pattern": "^[a-z]([-a-z0-9]{1,38}[a-z0-9])$" },
+        "environment": { "enum": ["sandbox", "development", "production"] },
+        "owner": { "type": "string" },
+        "labelPrefix": { "type": "string" },
+        "storageClass": { "type": "string" }
+      }
+    },
+    "message": { "type": "string", "pattern": "^[A-Za-z0-9 .,:;!?'()-]{1,200}$" },
+    "storage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["size"],
+      "properties": { "size": { "type": "string", "pattern": "^[1-9][0-9]{0,3}(Mi|Gi)$" } }
+    },
+    "image": { "type": "string" },
+    "resources": { "type": "object" }
+  }
+}

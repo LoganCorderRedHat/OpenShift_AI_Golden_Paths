@@ -1,0 +1,143 @@
+{{- $qs := include "tb.quickstart" . | fromYaml -}}
+{{- $ns := .Values.app.namespace -}}
+# Deny by default (ingress and egress), then the allows every namespace needs. The ingress
+# allows follow the OpenShift 4.22 multitenant isolation procedure
+# (openshift-docs enterprise-4.22: modules/nw-networkpolicy-multitenant-isolation.adoc).
+# The tenant AppProject denies NetworkPolicy, so workloads can't loosen these.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agp-default-deny
+  namespace: {{ $ns }}
+  labels:
+    {{- include "tb.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agp-allow-same-namespace
+  namespace: {{ $ns }}
+  labels:
+    {{- include "tb.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector: {}
+  egress:
+    - to:
+        - podSelector: {}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agp-allow-from-openshift-ingress
+  namespace: {{ $ns }}
+  labels:
+    {{- include "tb.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              policy-group.network.openshift.io/ingress: ""
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agp-allow-from-openshift-monitoring
+  namespace: {{ $ns }}
+  labels:
+    {{- include "tb.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              network.openshift.io/policy-group: monitoring
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agp-allow-from-kube-apiserver-operator
+  namespace: {{ $ns }}
+  labels:
+    {{- include "tb.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: openshift-kube-apiserver-operator
+          podSelector:
+            matchLabels:
+              app: kube-apiserver-operator
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agp-allow-egress-dns
+  namespace: {{ $ns }}
+  labels:
+    {{- include "tb.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: openshift-dns
+      ports:
+        - { protocol: UDP, port: 5353 }
+        - { protocol: TCP, port: 5353 }
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+{{- if and $qs.network.kubeApiEgress .Values.site.kubeApiEgress.cidrs }}
+---
+# Only for Quickstarts whose auth proxies call TokenReview/SubjectAccessReview.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agp-allow-egress-kube-api
+  namespace: {{ $ns }}
+  labels:
+    {{- include "tb.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        {{- range .Values.site.kubeApiEgress.cidrs }}
+        - ipBlock:
+            cidr: {{ . }}
+        {{- end }}
+      ports:
+        {{- range .Values.site.kubeApiEgress.ports }}
+        - { protocol: TCP, port: {{ . }} }
+        {{- end }}
+{{- end }}

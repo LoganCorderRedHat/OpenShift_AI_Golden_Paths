@@ -1,0 +1,37 @@
+{{- $size := include "tb.size" . | fromYaml -}}
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: agp-quota
+  namespace: {{ .Values.app.namespace }}
+  labels:
+    {{- include "tb.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  hard:
+    {{- range $k, $v := $size.quota }}
+    {{ $k }}: {{ $v | quote }}
+    {{- end }}
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: agp-limits
+  namespace: {{ .Values.app.namespace }}
+  labels:
+    {{- include "tb.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  limits:
+    - type: Container
+      default:
+        {{- toYaml $size.limitRange.containerDefault | nindent 8 }}
+      defaultRequest:
+        {{- toYaml $size.limitRange.containerDefaultRequest | nindent 8 }}
+      max:
+        {{- toYaml $size.limitRange.containerMax | nindent 8 }}
+    - type: PersistentVolumeClaim
+      max:
+        storage: {{ $size.limitRange.pvcMax }}
