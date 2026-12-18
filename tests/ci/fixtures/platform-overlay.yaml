@@ -1,0 +1,39 @@
+# Test-only catalog entries (python3 -m agp deployments --platform-overlay). Never used by the
+# deployments repository's CI. They let tests run requests through charts that must FAIL policy.
+quickstarts:
+  upstream-llm-cpu-serving:
+    title: Unpatched upstream llm-cpu-serving (test only)
+    description: The vendored upstream chart as-is, to prove CI blocks what session 4 must patch.
+    enabled: true
+    supportLevel: community-quickstart
+    chart: charts/vendor/llm-cpu-serving/3c82804e
+    releaseName: llm-cpu-serving
+    userValuesSchema: tests/ci/fixtures/values-empty.schema.json
+    storageValues: []
+    environments: [sandbox]
+    minimumSize: small
+    network: { kubeApiEgress: false }
+  test-hungry:
+    title: Requests more CPU than any sandbox size allows (test only)
+    description: Fixture chart.
+    enabled: true
+    supportLevel: custom-integration
+    chart: tests/ci/fixtures/charts/hungry
+    releaseName: hungry
+    userValuesSchema: tests/ci/fixtures/values-empty.schema.json
+    storageValues: []
+    environments: [sandbox]
+    minimumSize: small
+    network: { kubeApiEgress: false }
+  test-bad-policy:
+    title: Violates every manifest policy rule (test only)
+    description: Fixture chart.
+    enabled: true
+    supportLevel: custom-integration
+    chart: tests/ci/fixtures/charts/bad-policy
+    releaseName: bad-policy
+    userValuesSchema: tests/ci/fixtures/values-empty.schema.json
+    storageValues: []
+    environments: [sandbox]
+    minimumSize: small
+    network: { kubeApiEgress: false }

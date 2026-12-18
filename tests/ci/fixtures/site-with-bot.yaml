@@ -1,0 +1,74 @@
+# Test fixture: the connected example site with a trusted Developer Hub bot submitter.
+# Example site file: a connected cluster. Copy it, fill it in, and keep the real file in the
+# private deployments repository at platform-config/site.yaml (CODEOWNERS: platform admins).
+# The public template repository holds only examples like this one.
+# Schema: schemas/site.schema.json. Every external location is configurable (spec A6).
+site:
+  name: example-connected
+  connectivity: connected # connected | disconnected
+cluster:
+  name: demo
+  apiURL: https://api.demo.example.com:6443
+  appsDomain: apps.demo.example.com # application base domain; route hosts are <name>-<namespace>.<appsDomain>
+git:
+  provider: github
+  host: github.com
+  organization: example-org
+  templateRepo:
+    url: https://github.com/example-org/OpenShift_AI_Golden_Paths.git
+    revision: main # pin to a tag or SHA in production
+  deploymentsRepo:
+    url: https://github.com/example-org/ai-golden-paths-deployments.git
+    revision: main
+gitops:
+  argocdNamespace: openshift-gitops
+  controllerServiceAccount: openshift-gitops-argocd-application-controller
+  namespacePrefix: agp- # every tenant namespace starts with this; AppProjects are scoped to it
+  pollIntervalSeconds: 60 # ApplicationSet git generator requeue interval
+  environments: # Argo CD destination cluster per environment
+    sandbox:
+      destinationName: in-cluster
+    development:
+      destinationName: in-cluster
+    production:
+      destinationName: in-cluster
+storage:
+  defaultClass: gp3-csi # ReadWriteOnce
+  rwxClass: "" # none on this site
+registries:
+  # Source -> mirror pairs. Empty when connected. In disconnected sites an administrator turns
+  # these into an ImageDigestMirrorSet; manifests keep the original digest-pinned references.
+  mirrors: []
+imagePolicy:
+  additionalAllowed: [] # extra registries approved at this site, e.g. an internal Quay
+helm:
+  # Charts are vendored in the template repository (decision 7), so no Helm repository is
+  # needed at deploy time. Listed for completeness and for re-vendoring.
+  chartSources: []
+models:
+  artifactRegistry: quay.io # where modelcar OCI images come from (session 4)
+  sharedEndpoints: [] # shared InferenceServices tenants may use (session 5)
+hardwareProfiles:
+  # OpenShift AI HardwareProfile objects tenants may select (namespace redhat-ods-applications).
+  available:
+    - name: default-profile
+      type: cpu
+network:
+  kubeApiEgress:
+    # CIDRs of the Kubernetes API endpoints (control-plane node IPs), for Quickstarts whose
+    # auth proxies call TokenReview/SubjectAccessReview. Empty = no egress to the API server.
+    cidrs: []
+    ports: [6443]
+identity:
+  # Where CI looks up group membership for the ownership check.
+  #   file: platform-config/teams.yaml in the deployments repository (session 2)
+  #   backstage: the Developer Hub catalog (planned, session 3)
+  membershipSource: file
+  # GitHub logins whose pull requests carry a trusted spec.requestedBy (the Developer Hub
+  # GitHub App's bot user, e.g. "my-rhdh-app[bot]"). Pull requests from anyone else are
+  # checked against the author's own identity.
+  trustedSubmitters:
+    - agp-rhdh-test[bot]
+  # Catalog groups whose members may act on any application.
+  platformAdminGroups:
+    - group:default/platform-admins

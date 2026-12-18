@@ -1,0 +1,17 @@
+# Example team membership for the CI ownership check (identity.membershipSource: file).
+# Fictional users. In the real deployments repository, platform admins own this file (CODEOWNERS);
+# session 3 adds the Developer Hub catalog as the source of truth.
+users:
+  - ref: user:default/alice
+    github: alice-example
+  - ref: user:default/bob
+    github: bob-example
+  - ref: user:default/carol
+    github: carol-example
+groups:
+  - ref: group:default/team-a
+    members: [user:default/alice]
+  - ref: group:default/team-b
+    members: [user:default/bob]
+  - ref: group:default/platform-admins
+    members: [user:default/carol]

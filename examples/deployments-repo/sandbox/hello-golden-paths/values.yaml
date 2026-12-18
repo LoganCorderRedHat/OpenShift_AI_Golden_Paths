@@ -1,0 +1,4 @@
+# Allowlisted values only (schemas/values/smoke-test.schema.json).
+message: Hello from the AI Golden Paths sample request
+storage:
+  size: 1Gi

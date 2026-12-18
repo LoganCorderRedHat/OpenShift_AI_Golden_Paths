@@ -1,0 +1,18 @@
+# Hand-written sample request (session 2), before any Developer Hub template exists.
+# Developer Hub generates this file in session 3; spec.requestedBy then comes from ${{ user.ref }}.
+apiVersion: ai-golden-paths/v1alpha1
+kind: DeploymentRequest
+metadata:
+  name: hello-golden-paths
+  annotations:
+    # Developer Hub sets this to its task ID (session 3), so every submission changes the file
+    # and links the pull request to the request that produced it. Informational only.
+    ai-golden-paths/request-id: hand-written-session-02
+spec:
+  quickstart: smoke-test
+  environment: sandbox
+  owner: group:default/team-a
+  requestedBy: user:default/alice
+  operation: create
+  size: small
+  description: Pipeline smoke test for the AI Golden Paths GitOps framework
