@@ -23,7 +23,7 @@ One block per session, using the template in `spec/reference.md` D6. The agent f
 - `docs/implementation-status.md`
 - `tests/rhdh-dry-run/` (`dry-run.sh`, `list-actions.sh`, `check-upstream-templates.sh`, cases, README)
 
-**Decisions made:** see `docs/decisions.md`. Two were decided by the user: OpenShift AI 3.6.0 (decision 15) and OpenShift GitOps 1.23.0 (decision 16). Nine need a human decision: 1, 2, 3, 4, 9, 12, 13, 17, 18. The rest are recommendations the agent will follow unless overruled.
+**Decisions made:** see `docs/decisions.md`. The user chose OpenShift AI 3.6.0 (decision 15) and OpenShift GitOps 1.23.0 (decision 16), accepted every other recommendation (decisions 1–14, 17, 18), and set the project goal: a demo for Red Hat leadership, not a production build (decision 19).
 
 **Tests executed:**
 
@@ -44,20 +44,26 @@ One block per session, using the template in `spec/reference.md` D6. The agent f
 - **The cluster's Developer Hub has no sign-in configured**, so its registered actions couldn't be listed.
 - **Security gaps in all three Quickstarts** (unauthenticated UIs or model endpoints, static credentials). The virtual agent's backend lacks server-side authorization. Decisions 8 and 9; session 9 audits.
 - **`spec/reference.md` A7 has three inaccuracies,** corrected in `docs/upstream-analysis.md` ("Corrections"). The spec wasn't edited, per the standing rules.
-- **The repository is public** (decision 18).
+- **The repository is public.** Cluster identifiers go in the untracked `spec/environment.local.md` (decision 18; `.gitignore` added).
 - **`trainer` in the DataScienceCluster** stays not-ready. Not needed; set it to `Removed` if a clean Ready status is wanted.
+- **Proposed demo-first session order** (decision 19) isn't reflected in `spec/README.md` yet; the spec changes only with the user's go-ahead.
 
 **Required manual administrator actions:**
-1. Answer the open decisions in `docs/decisions.md` (1, 2, 3, 4, 9, 12, 13, 17, 18).
-2. Fill in `spec/environment.md` B2 (Git) and B4 (Developer Hub). Keep cluster identifiers out of the public repo (decision 18).
-3. Depending on decisions:
-   - install the External Secrets Operator (decision 2);
-   - create a GitHub App and a private deployments repo (decision 1);
-   - create a Keycloak client and team groups for Developer Hub (decision 13);
-   - apply the Argo CD controller ClusterRole and lock down the `default` AppProject (decision 4).
+
+Before session 2:
+1. Provide B2 details: which GitHub account or organization hosts the deployments repo, and whether the agent may create it and push to feature branches. Put identifiers in `spec/environment.local.md`.
+
+During session 2, when its cluster work starts:
+
+2. Install External Secrets Operator for Red Hat OpenShift (`openshift-external-secrets-operator`, `stable-v1`, 1.3.0) (decision 2).
+3. Create a GitHub App for Developer Hub, installed only on the private deployments repo (decision 1). To show the production approval step in the demo, a second GitHub user is needed as the CODEOWNERS approver; GitHub doesn't let authors approve their own pull requests.
+4. Apply, or authorize the agent to apply, the Argo CD controller ClusterRole and the `default` AppProject lockdown that session 2 produces (decision 4).
+
+Before session 3:
+
+5. Create a Keycloak client for Developer Hub and test team groups and users in the `sso` realm (decision 13).
 
 **Next steps:**
-- After approval, session 2 (`spec/prompts/02-repos-and-gitops-framework.md`).
-- Session 2 can start offline (repo layout, schemas, CI, ApplicationSets) before decisions 2, 4, and 13 are applied on the cluster, but it needs decisions 1, 2, 4, 6, 7, and 11 approved.
+- Session 2 (`spec/prompts/02-repos-and-gitops-framework.md`). Decisions 1, 2, 4, 6, 7, and 11 are approved, so it can start. The offline parts (repo layout, schemas, CI, ApplicationSets) need only item 1 above.
 
-**Checkpoint review:** pending
+**Checkpoint review:** approved (user, 2026-12-18, in chat: accepted all recommendations in `docs/decisions.md`)
