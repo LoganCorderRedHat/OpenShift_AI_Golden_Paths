@@ -14,7 +14,7 @@ bootstrap:
   namespaceProvisionerClusterRole: false
   # Retry policy for generated Applications. A tenant Application's first syncs fail until
   # the platform Application has created its namespace; the backoff gives the platform
-  # Application time to finish first (docs/gitops-design.md, "Ordering").
+  # Application time to finish first (docs/decisions.md #26).
   retry:
     platform:
       duration: 5s

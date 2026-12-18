@@ -34,6 +34,19 @@ On 2026-12-18 the user accepted every recommendation and set the project goal: *
 | 17 | vLLM CPU on AMD nodes | decided | Test early in session 4; fall back to a smaller model or tuned settings; Intel nodes only with sign-off |
 | 18 | Public repository hygiene | decided | Repo stays public; identifiers in untracked `spec/environment.local.md` |
 | 19 | Project goal and scope | decided (user) | Demo / proof of concept for Red Hat leadership; demo-first session plan |
+| 20 | Argo CD controller permissions (corrects #4) | decided | Default instance already writes cluster-wide; AppProjects are the boundary; dedicated instance on the roadmap |
+| 21 | Deployments repository visibility and GitHub plan | decided (user) | Public, so branch protection, CODEOWNERS and auto-merge work on GitHub Free |
+| 22 | Names, namespaces, labels | recommended | `agp-<env>-<app>`, app names 3–40 characters, label prefix `ai-golden-paths/` |
+| 23 | Configuration mechanism | recommended | `config/platform.yaml` + a site file in the deployments repo + `platform/profiles/sizes.yaml` |
+| 24 | Chart packaging under Argo CD | recommended | Plain Helm sources; pristine vendored charts; patches applied in wrapper charts, no CMP or Kustomize |
+| 25 | Passing request data to Applications | recommended | Multi-source with `$deploy` values file; only pattern-constrained fields as parameters |
+| 26 | Platform-before-tenant ordering | recommended | Two ApplicationSets plus retry backoff; CI makes quota correctness independent of ordering |
+| 27 | Owner access in tenant namespaces | recommended | `view` by default |
+| 28 | CI identity and ownership model | recommended | Trusted bot → `requestedBy`; humans → their mapped identity; teams file until session 3 |
+| 29 | Data retention and removal | recommended | Namespace and PVCs `Delete=false,Prune=false`; data deletion is an admin action |
+| 30 | Image policy and disconnected images | recommended | Digest pins everywhere; disconnected sites use ImageDigestMirrorSet, not rewritten references |
+| 31 | Pipeline smoke-test Quickstart | recommended | Platform-owned `smoke-test` (sandbox and development only) |
+| 32 | External Secrets Operator support caveats (affects #2) | needs decision later | Kubernetes provider and generators have no Red Hat support statement; decide by session 5 |
 
 ---
 
@@ -56,7 +69,7 @@ On 2026-12-18 the user accepted every recommendation and set the project goal: *
   - Require pull requests and passing status checks on `main` for everyone (admins included).
   - Require **CODEOWNERS** review; `production/` lists the approvers, while `sandbox/` and `development/` have no owners.
   - Enable **auto-merge** so sandbox PRs merge once checks pass.
-- The **deployments repository should be private.** It holds team names and app inventory.
+- The **deployments repository should be private.** It holds team names and app inventory. (For the demo it's public; see decision 21.)
 
 **Evidence:** compat (RHDH capability table, Q9, Q10).
 
@@ -120,7 +133,7 @@ Session 5 tests it. If it fails, fall back to per-tenant keys.
 
 ## 4. Argo CD instance and AppProjects
 
-**Status:** decided (user, 2026-12-18): recommendation accepted
+**Status:** decided (user, 2026-12-18): recommendation accepted. **Corrected by decision 20:** the controller isn't read-only cluster-wide, so the extra ClusterRole isn't needed on the default instance.
 
 **Background:**
 - GitOps 1.23.0 (Argo CD 3.6.7) created the default `openshift-gitops` instance.
@@ -386,3 +399,163 @@ A2 says progress appears "through the Argo CD and Kubernetes/Topology plugins". 
 | 6 | Session 6: Enterprise RAG | Core: the demo's main story (upload a policy, ask questions) |
 | 7 | Session 10: demo runbook, docs, productization roadmap | Core |
 | — | Session 7 (virtual agent), session 8 (lifecycle), session 9 (security audit and disconnected) | Stretch / roadmap |
+
+---
+
+## 20. Argo CD controller permissions (corrects decision 4)
+
+**Status:** decided (agent, session 2), on live evidence
+
+**Correction.** Session 1 recorded that the `openshift-gitops` application controller has cluster-wide read-only access. That's wrong. Read-only checks on the cluster (`oc auth can-i ... --as=system:serviceaccount:openshift-gitops:openshift-gitops-argocd-application-controller`, 2026-12-18) show it can already:
+- create, patch, and delete namespaces;
+- create ClusterRoles and ClusterRoleBindings, including the `bind` and `escalate` verbs;
+- create PersistentVolumes.
+
+It still can't write namespaced resources such as Deployments or ResourceQuotas in a namespace until that namespace carries `argocd.argoproj.io/managed-by`. Source: GitOps operator `release-1.23`, `controllers/argocd/openshift/openshift.go` (default ClusterRole rule list; the managed-namespace Role adds the `admin` ClusterRole's rules).
+
+**Consequences:**
+- The extra namespace-provisioning ClusterRole from decision 4 isn't needed on the default instance. The bootstrap chart keeps it as an option (`bootstrap.namespaceProvisionerClusterRole`, default `false`) for a least-privilege instance.
+- **The AppProjects are the security boundary** for what Argo CD will deploy: `agp-platform` (Namespace by name `agp-*`, plus quota, LimitRange, RoleBinding, NetworkPolicy) and `agp-tenants` (no cluster-scoped kinds, platform-owned kinds denied).
+- `default` AppProject lockdown still applies. Argo CD creates `default` only if it's missing (`argo-cd release-3.6 server/server.go`, `initializeDefaultProject`), so the lockdown persists.
+
+**Productization roadmap:** a dedicated Argo CD instance for tenant workloads with `spec.defaultClusterScopedRoleDisabled: true` and only the narrow ClusterRole; optionally sync impersonation (Beta in Argo CD 3.5+, Red Hat support unverified).
+
+## 21. Deployments repository visibility and GitHub plan
+
+**Status:** decided (user, 2026-12-18)
+
+**Finding.** The GitHub account is on the Free plan. For a private repository, GitHub refused both branch protection and rulesets ("Upgrade to GitHub Pro or make this repository public to enable this feature"). GitHub auto-merge isn't available either. Without them, required checks and CODEOWNERS approval can't be enforced, and the trust model doesn't hold.
+
+**Resolution:** the user made the deployments repository **public** ("it's fine, this is a demo env"). Decision 1's "should be private" no longer applies to the demo.
+
+**Consequence:** `platform-config/site.yaml` and `teams.yaml` in the deployments repository are public. They include the demo cluster's API URL, apps domain, and internal Kubernetes API endpoint IPs. The template repository still keeps identifiers out (decision 18).
+
+**Production:** a private repository in an organization on GitHub Team or Enterprise.
+
+## 22. Names, namespaces, and labels
+
+**Status:** recommended (session 2)
+
+- **Application name:** lowercase DNS label, 3–40 characters, starting with a letter. That keeps `agp-<env>-<app>-platform` Application names and namespace names under 63 characters.
+- **Namespace:** `<namespacePrefix><env short name>-<app>`, for example `agp-sbx-hello-golden-paths`. The prefix is a site setting (`agp-`); short names are `sbx`, `dev`, `prd` (`config/platform.yaml`).
+  - Uniqueness is per environment.
+  - The same name in another environment is allowed only for the same owner (promotion), otherwise CI fails with `NAME_TAKEN_OTHER_ENV`.
+- **Label and annotation prefix:** `ai-golden-paths/` (a bare DNS label, so it doesn't claim a domain the project doesn't own). Red Hat would pick a product domain.
+- **Request file:** `apiVersion: ai-golden-paths/v1alpha1`, `kind: DeploymentRequest` (`schemas/request.schema.json`).
+
+## 23. Configuration mechanism
+
+**Status:** recommended (session 2)
+
+| Layer | File | Holds | Changed by |
+|---|---|---|---|
+| Platform defaults | `config/platform.yaml` (template repo) | Environments (approval mode, allowed sizes, per-team app limits, owner role), the Quickstart catalog, approved image sources | Template repo PR |
+| Sizes | `platform/profiles/sizes.yaml` (template repo) | Quota and LimitRange per size | Template repo PR |
+| Site | `platform-config/site.yaml` (deployments repo); examples in `config/sites/` | Cluster and API URL, apps domain, Git provider and repositories, Argo CD namespace and destinations, namespace prefix, storage classes, registry mirrors, extra approved registries, model artifact registry, shared model endpoints, hardware profiles, Kubernetes API egress CIDRs, identity settings | Deployments repo PR (CODEOWNERS: platform admins) |
+
+- CI and Argo CD read the **same** platform and sizes files at the **same** template revision (`site.git.templateRepo.revision`), so CI validates what Argo CD deploys. `tests/gitops` proves the renders match.
+- The bootstrap chart bakes some site values into the ApplicationSets (repository URLs, destinations, namespace prefix, storage class, enabled Quickstart map). After changing those, an administrator re-renders and re-applies the bootstrap. Roadmap: a self-managing bootstrap Application.
+
+## 24. Chart packaging under Argo CD
+
+**Status:** recommended (session 2); refines decisions 6 and 7
+
+- `charts/vendor/<name>/<version>/` holds **pristine** upstream copies, plus `UPSTREAM.yaml` (provenance) and `CHECKSUMS.sha256`. `make check-vendor` proves they're unmodified. Subchart archives are verified against the Helm repository index digests at vendoring time.
+- Each Quickstart's deployable chart is `charts/<quickstart>/` (sessions 4, 6, 7). It carries the patched upstream chart **unpacked under its own `charts/`**, without a `dependencies:` entry, plus a strict `values.schema.json`. Patches are recorded in `docs/upstream-sources.md`.
+- **No Config Management Plugin and no Kustomize post-rendering.** Argo CD renders plain Helm. That keeps the Argo CD configuration stock, and lets CI render exactly what the cluster renders.
+- Verified: repo-server runs `helm dependency build` only when `helm template` fails with Helm's "missing in charts/" error (`argo-cd release-3.6 reposerver/repository/repository.go`), so unpacked subcharts are used as committed.
+- Upstream `.gitignore` files are renamed to `.gitignore.upstream`, because RAG's ignores `charts/` and would have kept the subchart archives out of git.
+
+## 25. Passing request data to Applications
+
+**Status:** recommended (session 2)
+
+- **Tenant Applications are multi-source:**
+  - the chart from the template repository;
+  - the deployments repository as `ref: deploy`, so the request's own `values.yaml` is passed as `$deploy/<env>/<app>/values.yaml`.
+  - Multi-source is GA in OpenShift GitOps since 1.15 (`gitops-docs-1.23` support matrix).
+- **Platform values** (`agp.*`, `app.*`) go in as `helm.parameters` with `forceString: true`. They take precedence over value files.
+- Only fields the request schema constrains to strict patterns are templated: path segments, owner, requestedBy, quickstart, size. Free text (`description`) never reaches an Application.
+- **The environment and name come from the file's path, not its contents.** There's one git files generator per environment, and `values` carries the environment's short name and destination.
+- **The chart path is a map of enabled Quickstarts,** baked in at bootstrap. An unknown or disabled Quickstart maps to a nonexistent path, so it fails to render instead of deploying something else.
+- Generator globbing: without the new-globbing flag, `*` also matches `/` (`git ls-files`). An exclude pattern (`<env>/*/*/request.yaml`) drops nested request files, and CI rejects them as well.
+
+## 26. Platform-before-tenant ordering
+
+**Status:** recommended (session 2); known limitation
+
+There are two ApplicationSets (platform and tenant), as the spec asks. Argo CD has no dependency between Applications, so ordering comes from three things:
+1. The tenant Application can't write anything until the platform Application has created the namespace and the operator has granted Argo CD access (managed-by label). Until then its syncs fail and retry with backoff (30 s, doubling, 5 min cap).
+2. The platform Application retries quickly (5 s), so in practice it finishes first.
+3. CI makes correctness independent of the race. Every rendered container must declare CPU and memory requests and limits (`RESOURCES_MISSING`), so LimitRange defaults aren't needed. The rendered total must fit the size's quota (`QUOTA_EXCEEDED`).
+
+**Not tested on the cluster yet** (test procedure in `docs/test-procedures/session-02-gitops.md`). Roadmap: a hard ordering gate.
+
+## 27. Owner access in tenant namespaces
+
+**Status:** recommended (session 2)
+
+The owner group gets ClusterRole `view` in its namespaces (per environment: `ownerClusterRole`).
+- With `edit`, team members could create NetworkPolicies or workloads that Argo CD neither tracks nor prunes, which would undo the isolation.
+- Changes go through pull requests.
+
+Session 4 checks whether opening the OpenShift AI workbench needs more than `view`.
+
+The OpenShift Group name is the catalog group's name (`group:default/team-a` → `team-a`). Session 3 makes sure Keycloak groups reach OpenShift with those names.
+
+## 28. CI identity and ownership model
+
+**Status:** recommended (session 2)
+
+- **Pull requests from a trusted submitter** (the Developer Hub GitHub App's bot login; site `identity.trustedSubmitters`): the actor is each request's `spec.requestedBy`. Developer Hub writes it server-side from `${{ user.ref }}`. Each such PR must rewrite `request.yaml` (`STALE_REQUESTED_BY` otherwise).
+- **Pull requests from anyone else:** the actor is the PR author's catalog identity (GitHub login mapped in `platform-config/teams.yaml`). An unmapped author fails (`UNKNOWN_SUBMITTER`). If `request.yaml` changes, its `requestedBy` must equal that identity (`IDENTITY_MISMATCH`).
+- **Authorization:**
+  - The actor must be in the owner group.
+  - Changing the owner also needs membership in the previous owner group (`OWNERSHIP_CHANGE_NOT_AUTHORIZED`).
+  - Removal needs membership in the base owner group (`REMOVAL_NOT_AUTHORIZED`).
+  - Members of the site's platform admin groups may act on any app (reported as `ADMIN_OVERRIDE`).
+- **Create vs update:** `spec.operation` records intent. A `create` for an existing app fails (`DUPLICATE_APP`); an `update` for a missing one fails (`APP_NOT_FOUND`). Developer Hub stamps `metadata.annotations["ai-golden-paths/request-id"]` with its task ID, so every submission changes `request.yaml`.
+- **Membership source:** `teams.yaml` for now. Session 3 adds the Developer Hub catalog (decision 5). Removal through Developer Hub is blocked until the decommission template (session 8).
+- **The policy can't be bypassed from a pull request:**
+  - The deployments repository calls the validator as a reusable workflow pinned to a template-repository commit.
+  - `.github/`, `platform-config/`, and `CODEOWNERS` are owned by platform admins.
+  - Branch protection requires the check and applies to administrators.
+
+## 29. Data retention and removal
+
+**Status:** recommended (session 2)
+
+- Removing an application directory deletes both Applications. Their `resources-finalizer.argocd.argoproj.io` prunes what they created.
+- The **Namespace** (platform chart) and **PersistentVolumeClaims** (tenant charts) carry `argocd.argoproj.io/sync-options: Delete=false,Prune=false`, so they survive both removal and updates. StatefulSet claim templates create PVCs Argo CD doesn't track, and Kubernetes keeps those by default.
+- `helm.sh/resource-policy: keep` is also set on PVCs, for plain Helm users. Argo CD treats it like `Delete=false` on Application deletion, but **it doesn't stop pruning** (verified in `argo-cd release-3.6 controller/appcontroller.go` and gitops-engine `sync_context.go`), hence the explicit `Prune=false`.
+- Re-creating an app with the same name reuses the retained namespace and claims.
+- **Deleting data** is an explicit administrator action (`oc delete namespace`) for now. Session 8 designs authorized deletion (D1 #13).
+- **Mass-deletion risk:** if a generator fails, the ApplicationSet controller keeps existing Applications (`applicationset_controller.go`, error path). A successful generator with fewer results deletes Applications, but CI requires owner or admin authorization per removed app, and data is retained anyway.
+
+## 30. Image policy and disconnected images
+
+**Status:** recommended (session 2); implements decisions 7 and 9
+
+- CI checks every `image` field and every `oci://` `storageUri` in rendered tenant manifests. Images must come from `registry.redhat.io/*` or `registry.access.redhat.com/*` (plus site-approved registries). The decision 9 community sources are reported as approved exceptions.
+- Every image must be pinned by digest (`requireDigest: true`).
+- Disconnected sites keep the digest-pinned upstream references and redirect pulls with an ImageDigestMirrorSet (the site file lists source → mirror pairs). Templates and charts never rewrite image references, and the allowlist is the same connected or disconnected.
+
+## 31. Pipeline smoke-test Quickstart
+
+**Status:** recommended (session 2)
+
+`smoke-test` (`charts/smoke-test`) is a platform-owned catalog entry, allowed only in sandbox and development:
+- a UBI httpd Deployment, pinned by digest;
+- a retained PVC.
+
+It proves request → pull request → CI → merge → reconcile, drift, update, rollback, removal, and retention without OpenShift AI or GPUs. It's labelled `custom-integration` and isn't part of the end-user catalog story.
+
+## 32. External Secrets Operator support caveats (affects decision 2)
+
+**Status:** needs decision later (by session 5, when secrets are first needed)
+
+The ESO for Red Hat OpenShift 1.3 docs list the providers Red Hat **tested** with: AWS Secrets Manager, HashiCorp Vault, Google Secret Manager, Azure Key Vault, IBM Cloud Secrets Manager. They add that Red Hat doesn't test all third-party provider functionality (`openshift-docs enterprise-4.22: modules/external-secrets-provider-types.adoc`).
+- The **Kubernetes provider** (decision 2's sandbox backend) isn't listed.
+- **Generators** (Password) have no support statement.
+
+Both are compiled into the operand. For the demo they're likely fine. For a supported story, use Vault or AWS Secrets Manager. ESO isn't installed yet (admin action).

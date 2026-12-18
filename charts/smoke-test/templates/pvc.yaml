@@ -2,7 +2,7 @@
 #   Delete=false  Argo CD leaves the PVC in place when the Application is deleted.
 #   Prune=false   Argo CD never prunes it on sync, even if it disappears from the chart.
 #   helm.sh/resource-policy: keep  the same intent for plain Helm users.
-# Deleting the data is an explicit, separate administrator action (docs/test-procedures).
+# Deleting the data is an explicit, separate administrator action (docs/decisions.md #29).
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:

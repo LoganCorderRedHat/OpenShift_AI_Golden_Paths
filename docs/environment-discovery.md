@@ -97,7 +97,7 @@ At the start of discovery, none of the core products were installed. The only CR
 | SSO | Dex with OpenShift OAuth | ArgoCD CR |
 | Argo CD RBAC | `system:cluster-admins` and `cluster-admins` → `role:admin`; no default policy for others | ArgoCD CR |
 | ApplicationSet source namespaces | None (ApplicationSets only in `openshift-gitops`) | ArgoCD CR |
-| Controller cluster permissions | ClusterRole grants `*/*: get, list, watch` only. Write access only in namespaces labeled `argocd.argoproj.io/managed-by` | `oc get clusterrole` |
+| Controller cluster permissions | **Corrected in session 2:** cluster-wide read, plus write on a fixed list that includes namespaces, ClusterRoles/ClusterRoleBindings (with `bind` and `escalate`), and PersistentVolumes. Namespaced resources only in namespaces labeled `argocd.argoproj.io/managed-by`. Session 1's "read-only" reading was wrong (`docs/decisions.md` #20) | `oc auth can-i --as=<controller SA>` |
 | AppProjects | `default` only (fully permissive) | `oc get appproject -A` |
 | Applications / ApplicationSets | None | |
 
