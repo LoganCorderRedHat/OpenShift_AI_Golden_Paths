@@ -1,0 +1,71 @@
+{{- include "agp.requireInputs" . -}}
+{{- $prefix := .Values.gitops.namespacePrefix -}}
+{{- $dests := include "agp.destinationNames" . | fromJsonArray -}}
+# Platform baseline: namespaces and the guardrails inside them. Admin-owned chart only.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: agp-platform
+  namespace: {{ .Values.gitops.argocdNamespace }}
+  labels:
+    {{- include "agp.labels" . | nindent 4 }}
+spec:
+  description: AI Golden Paths platform baseline (namespace, quota, LimitRange, RBAC, NetworkPolicy)
+  sourceRepos:
+    - {{ .Values.git.templateRepo.url }}
+  destinations:
+    {{- range $dests }}
+    - name: {{ . }}
+      namespace: {{ printf "%s*" $prefix | quote }}
+    {{- end }}
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+      name: {{ printf "%s*" $prefix | quote }}
+  namespaceResourceWhitelist:
+    - { group: "", kind: ResourceQuota }
+    - { group: "", kind: LimitRange }
+    - { group: rbac.authorization.k8s.io, kind: RoleBinding }
+    - { group: networking.k8s.io, kind: NetworkPolicy }
+---
+# Tenant workloads: vendored and wrapper charts from the template repository, values from the
+# deployments repository, only inside tenant namespaces, nothing cluster-scoped, and none of
+# the guardrail kinds the platform owns.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: agp-tenants
+  namespace: {{ .Values.gitops.argocdNamespace }}
+  labels:
+    {{- include "agp.labels" . | nindent 4 }}
+spec:
+  description: AI Golden Paths tenant workloads (namespace-scoped only)
+  sourceRepos:
+    - {{ .Values.git.templateRepo.url }}
+    - {{ .Values.git.deploymentsRepo.url }}
+  destinations:
+    {{- range $dests }}
+    - name: {{ . }}
+      namespace: {{ printf "%s*" $prefix | quote }}
+    {{- end }}
+  clusterResourceWhitelist: []
+  namespaceResourceBlacklist:
+    - { group: "", kind: ResourceQuota }
+    - { group: "", kind: LimitRange }
+    - { group: networking.k8s.io, kind: NetworkPolicy }
+    - { group: argoproj.io, kind: "*" }
+{{- if .Values.bootstrap.lockDownDefaultProject }}
+---
+# The operator-created default AppProject allows everything. Nothing should deploy through it.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: default
+  namespace: {{ .Values.gitops.argocdNamespace }}
+spec:
+  sourceRepos: []
+  destinations: []
+  clusterResourceWhitelist: []
+  namespaceResourceBlacklist:
+    - { group: "*", kind: "*" }
+{{- end }}

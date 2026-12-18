@@ -1,0 +1,11 @@
+apiVersion: v2
+name: agp-gitops-bootstrap
+description: >-
+  Administrator-applied bootstrap for AI Golden Paths on OpenShift GitOps: the two AppProjects,
+  the platform and tenant ApplicationSets, the Argo CD controller's namespace-provisioning
+  ClusterRole, and the lockdown of the default AppProject. Render with
+  `make bootstrap-render SITE=<site file>`; values are config/platform.yaml plus the site file.
+type: application
+version: 0.1.0
+annotations:
+  ai-golden-paths/support-level: custom-integration

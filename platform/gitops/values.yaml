@@ -1,0 +1,26 @@
+# Inputs come from two files passed with -f (see Makefile target bootstrap-render):
+#   config/platform.yaml  environments, quickstarts, labelPrefix
+#   <site file>           site, cluster, git, gitops, storage, network, ...
+# Bootstrap-only switches:
+bootstrap:
+  # Remove every source and destination from the operator-created "default" AppProject, so
+  # nothing can deploy through it (decision 4). Set false if other teams use "default".
+  lockDownDefaultProject: true
+  # A narrow ClusterRole letting the application controller create and label namespaces.
+  # Not needed on the default openshift-gitops instance: its operator-managed ClusterRole
+  # already allows namespace create/delete and much more (checked on the cluster in session 2,
+  # docs/decisions.md #20). Enable it for a least-privilege instance created with
+  # spec.defaultClusterScopedRoleDisabled: true (productization roadmap).
+  namespaceProvisionerClusterRole: false
+  # Retry policy for generated Applications. A tenant Application's first syncs fail until
+  # the platform Application has created its namespace; the backoff gives the platform
+  # Application time to finish first (docs/gitops-design.md, "Ordering").
+  retry:
+    platform:
+      duration: 5s
+      factor: 2
+      maxDuration: 2m
+    tenant:
+      duration: 30s
+      factor: 2
+      maxDuration: 5m

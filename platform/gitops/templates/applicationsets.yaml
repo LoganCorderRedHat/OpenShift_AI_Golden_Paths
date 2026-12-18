@@ -1,0 +1,156 @@
+{{- include "agp.requireInputs" . -}}
+{{- $root := . -}}
+{{- $prefix := .Values.gitops.namespacePrefix -}}
+{{- $p := .Values.labelPrefix -}}
+{{- /*
+Both ApplicationSets read the same request files from the deployments repository: one git
+files generator per environment, so the environment comes from the directory the file is in,
+never from the file's contents. Strings in backticks are Argo CD ApplicationSet go-templates,
+evaluated per request; everything else is filled in by Helm at bootstrap.
+
+Only fields that the request schema constrains to a strict pattern are templated into the
+Applications (path segments, owner, requestedBy, quickstart, size). Free text is never passed.
+*/ -}}
+{{- define "agp.generators" -}}
+{{- $root := . -}}
+{{- range $env := list "sandbox" "development" "production" }}
+- git:
+    repoURL: {{ $root.Values.git.deploymentsRepo.url }}
+    revision: {{ $root.Values.git.deploymentsRepo.revision }}
+    requeueAfterSeconds: {{ $root.Values.gitops.pollIntervalSeconds }}
+    files:
+      - path: {{ printf "%s/*/request.yaml" $env }}
+      # Without the new-globbing flag, "*" also matches "/" (git ls-files globbing), so the
+      # pattern above also matches request files nested deeper. Excludes use the same matcher
+      # (argo-cd release-3.6 applicationset/generators/repo_path_utils.go), so this one pattern
+      # removes every nested match. CI rejects nested files too.
+      - path: {{ printf "%s/*/*/request.yaml" $env }}
+        exclude: true
+    values:
+      environment: {{ $env }}
+      envShort: {{ (get $root.Values.environments $env).shortName }}
+      destinationName: {{ (get $root.Values.gitops.environments $env).destinationName }}
+{{- end }}
+{{- end }}
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: agp-platform
+  namespace: {{ .Values.gitops.argocdNamespace }}
+  labels:
+    {{- include "agp.labels" . | nindent 4 }}
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    {{- include "agp.generators" . | trim | nindent 4 }}
+  template:
+    metadata:
+      name: {{ `'agp-{{ .values.envShort }}-{{ index .path.segments 1 }}-platform'` }}
+      labels:
+        {{ $p }}/app: {{ `'{{ index .path.segments 1 }}'` }}
+        {{ $p }}/environment: {{ `'{{ .values.environment }}'` }}
+        {{ $p }}/component: platform
+      finalizers:
+        # Removing the request deletes this Application and prunes what it created. The
+        # Namespace is annotated Delete=false, so it and its persistent data are kept.
+        - resources-finalizer.argocd.argoproj.io
+    spec:
+      project: agp-platform
+      destination:
+        name: {{ `'{{ .values.destinationName }}'` }}
+        namespace: {{ printf "'%s{{ .values.envShort }}-{{ index .path.segments 1 }}'" $prefix }}
+      source:
+        repoURL: {{ .Values.git.templateRepo.url }}
+        targetRevision: {{ .Values.git.templateRepo.revision }}
+        path: platform/tenant-baseline
+        helm:
+          releaseName: tenant-baseline
+          # Same files CI validates against, at the same template repository revision.
+          valueFiles:
+            - ../../config/platform.yaml
+            - ../profiles/sizes.yaml
+          valuesObject:
+            site:
+              argocdInstance: {{ .Values.gitops.argocdNamespace }}
+              kubeApiEgress:
+                {{- toYaml .Values.network.kubeApiEgress | nindent 16 }}
+          parameters:
+            - { name: app.name, value: {{ `'{{ index .path.segments 1 }}'` }}, forceString: true }
+            - { name: app.environment, value: {{ `'{{ .values.environment }}'` }}, forceString: true }
+            - name: app.namespace
+              value: {{ printf "'%s{{ .values.envShort }}-{{ index .path.segments 1 }}'" $prefix }}
+              forceString: true
+            - { name: app.owner, value: {{ `'{{ .spec.owner }}'` }}, forceString: true }
+            - { name: app.requestedBy, value: {{ `'{{ .spec.requestedBy }}'` }}, forceString: true }
+            - { name: app.quickstart, value: {{ `'{{ .spec.quickstart }}'` }}, forceString: true }
+            - { name: app.size, value: {{ `'{{ .spec.size }}'` }}, forceString: true }
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=false     # the chart owns the Namespace object and its labels
+        retry:
+          limit: -1
+          backoff:
+            {{- toYaml .Values.bootstrap.retry.platform | nindent 12 }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: agp-tenants
+  namespace: {{ .Values.gitops.argocdNamespace }}
+  labels:
+    {{- include "agp.labels" . | nindent 4 }}
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    {{- include "agp.generators" . | trim | nindent 4 }}
+  template:
+    metadata:
+      name: {{ `'agp-{{ .values.envShort }}-{{ index .path.segments 1 }}'` }}
+      labels:
+        {{ $p }}/app: {{ `'{{ index .path.segments 1 }}'` }}
+        {{ $p }}/environment: {{ `'{{ .values.environment }}'` }}
+        {{ $p }}/component: workload
+      finalizers:
+        - resources-finalizer.argocd.argoproj.io
+    spec:
+      project: agp-tenants
+      destination:
+        name: {{ `'{{ .values.destinationName }}'` }}
+        namespace: {{ printf "'%s{{ .values.envShort }}-{{ index .path.segments 1 }}'" $prefix }}
+      sources:
+        # The chart: only enabled catalog entries map to a path; anything else fails to render.
+        - repoURL: {{ .Values.git.templateRepo.url }}
+          targetRevision: {{ .Values.git.templateRepo.revision }}
+          path: {{ include "agp.quickstartMap" (list $root "chart") | squote }}
+          helm:
+            releaseName: {{ include "agp.quickstartMap" (list $root "releaseName") | squote }}
+            # The request's allowlisted values. The wrapper chart's values.schema.json rejects
+            # unknown keys at render time; CI checks them against schemas/values/ first.
+            valueFiles:
+              - {{ `'$deploy/{{ .path.path }}/values.yaml'` }}
+            # Platform-injected values take precedence over the values file.
+            parameters:
+              - { name: agp.appName, value: {{ `'{{ index .path.segments 1 }}'` }}, forceString: true }
+              - { name: agp.environment, value: {{ `'{{ .values.environment }}'` }}, forceString: true }
+              - { name: agp.owner, value: {{ `'{{ .spec.owner }}'` }}, forceString: true }
+              - { name: agp.labelPrefix, value: {{ $p | squote }}, forceString: true }
+              - { name: agp.storageClass, value: {{ .Values.storage.defaultClass | squote }}, forceString: true }
+        # The deployments repository, referenced as $deploy for the values file above.
+        - repoURL: {{ .Values.git.deploymentsRepo.url }}
+          targetRevision: {{ .Values.git.deploymentsRepo.revision }}
+          ref: deploy
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=false     # the platform Application creates the namespace
+        retry:
+          limit: -1
+          backoff:
+            {{- toYaml .Values.bootstrap.retry.tenant | nindent 12 }}
