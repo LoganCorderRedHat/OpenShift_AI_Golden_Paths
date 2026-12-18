@@ -1,6 +1,7 @@
 # yamllint configuration for `make lint-yaml`.
 extends: default
 # platform/deployments-repo/.github/ is a template with @@PLACEHOLDERS@@; make lint-yaml lints it after rendering.
+# templates/*/skeleton/ are Nunjucks templates; make test-templates validates what they render.
 ignore: |
   .tools/
   build/
@@ -10,10 +11,14 @@ ignore: |
   tests/ci/fixtures/charts/*/templates/
   schemas/k8s/openapi/
   platform/deployments-repo/.github/
+  templates/*/skeleton/
 rules:
   line-length:
     max: 140
     allow-non-breakable-words: true
+    ignore: |
+      templates/
+
   document-start: disable
   truthy:
     check-keys: false

@@ -1,0 +1,101 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: cpu-hr-assistant
+  title: CPU HR assistant
+  description: >-
+    A chat assistant that answers HR policy questions, served by a small language model on CPU
+    (vLLM, no GPU needed) with an AnythingLLM workbench. Deployed by OpenShift GitOps into your
+    team's own OpenShift AI project, with quotas, isolation, and an authenticated endpoint.
+  tags: [ai, ai-quickstart, llm, cpu, rag]
+  links:
+    - title: Upstream Quickstart (llm-cpu-serving)
+      url: https://github.com/rh-ai-quickstart/llm-cpu-serving
+spec:
+  owner: group:default/platform-admins
+  type: ai-application
+  parameters:
+    - title: Application
+      required: [name, owner]
+      properties:
+        name:
+          title: Application name
+          type: string
+          description: Lowercase letters, digits and dashes; 3-40 characters, starting with a letter.
+          pattern: '^[a-z]([-a-z0-9]{1,38}[a-z0-9])$'
+          default: mission-knowledge-assistant
+          ui:autofocus: true
+        owner:
+          title: Owner team
+          type: string
+          description: The team that owns the application. Only teams you belong to are listed.
+          ui:field: MyGroupsPicker
+        description:
+          title: Description
+          type: string
+          maxLength: 300
+          default: HR policy assistant
+    - title: Deployment
+      properties:
+        environment:
+          title: Environment
+          type: string
+          default: sandbox
+          enum: [sandbox, development, production]
+          enumNames: ['Sandbox (deploys right after validation)', 'Development (deploys right after validation)', 'Production (needs approval)']
+        size:
+          title: Resource size
+          type: string
+          default: medium
+          enum: [medium, large]
+          enumNames: ['Medium (default)', 'Large (production only)']
+  steps:
+    - id: generate
+      name: Generate the deployment request
+      action: fetch:template
+      input:
+        url: ./skeleton
+        targetPath: ./${{ parameters.environment }}/${{ parameters.name }}
+        values:
+          name: ${{ parameters.name }}
+          environment: ${{ parameters.environment }}
+          owner: ${{ parameters.owner }}
+          description: ${{ parameters.description }}
+          size: ${{ parameters.size }}
+          requestedBy: ${{ user.ref }}
+          requestId: ${{ context.task.id }}
+          namespace: '@@NAMESPACE_PREFIX@@${{ "@@SHORT_SANDBOX@@" if parameters.environment == "sandbox" else ("@@SHORT_DEVELOPMENT@@" if parameters.environment == "development" else "@@SHORT_PRODUCTION@@") }}-${{ parameters.name }}'
+    - id: publish
+      name: Open a pull request
+      action: publish:github:pull-request
+      input:
+        repoUrl: '@@GIT_HOST@@?owner=@@DEPLOYMENTS_OWNER@@&repo=@@DEPLOYMENTS_REPO@@'
+        targetBranchName: '@@DEPLOYMENTS_BRANCH@@'
+        branchName: agp/${{ parameters.environment }}/${{ parameters.name }}-${{ context.task.id }}
+        title: 'Create ${{ parameters.name }} in ${{ parameters.environment }} (CPU HR assistant)'
+        description: |
+          AI Golden Paths deployment request, submitted from Developer Hub.
+
+          | | |
+          |---|---|
+          | Application | `${{ parameters.name }}` |
+          | Quickstart | CPU HR assistant (`cpu-hr-assistant`) |
+          | Environment | `${{ parameters.environment }}` |
+          | Owner | `${{ parameters.owner }}` |
+          | Requested by | `${{ user.ref }}` |
+          | Size | `${{ parameters.size }}` |
+          | Developer Hub task | `${{ context.task.id }}` |
+
+          CI validates this request. Sandbox and development requests merge automatically when it passes; production requests need an approver.
+  output:
+    links:
+      - title: Pull request
+        url: ${{ steps.publish.output.remoteUrl }}
+      - title: Catalog page (appears after the pull request merges)
+        entityRef: component:${{ parameters.environment }}/${{ parameters.name }}
+    text:
+      - title: What happens next
+        content: |
+          Your request is pull request [${{ steps.publish.output.pullRequestNumber }}](${{ steps.publish.output.remoteUrl }}).
+          ${{ "It merges automatically once validation passes, then OpenShift GitOps deploys it." if parameters.environment != "production" else "A production approver must review it before it deploys." }}
+          Follow progress on the catalog page. Your application runs in OpenShift project `@@NAMESPACE_PREFIX@@${{ "@@SHORT_SANDBOX@@" if parameters.environment == "sandbox" else ("@@SHORT_DEVELOPMENT@@" if parameters.environment == "development" else "@@SHORT_PRODUCTION@@") }}-${{ parameters.name }}`.

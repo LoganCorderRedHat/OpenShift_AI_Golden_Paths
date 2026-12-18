@@ -43,7 +43,7 @@ def app(env: str, name: str, *, owner: str = "team-a", requested_by: str = "alic
         f"{env}/{name}/values.yaml": values,
         f"{env}/{name}/catalog-info.yaml": (
             "apiVersion: backstage.io/v1alpha1\nkind: Component\n"
-            f"metadata:\n  name: {md_name}\nspec:\n  type: service\n  lifecycle: experimental\n"
+            f"metadata:\n  name: {md_name}\n  namespace: {env}\nspec:\n  type: service\n  lifecycle: experimental\n"
             f"  owner: group:default/{owner}\n"
         ),
     }

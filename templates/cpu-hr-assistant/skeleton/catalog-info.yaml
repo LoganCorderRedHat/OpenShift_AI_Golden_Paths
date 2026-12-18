@@ -1,0 +1,18 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: ${{ values.name }}
+  namespace: ${{ values.environment }}
+  title: ${{ values.name }} (${{ values.environment }})
+  description: ${{ values.description | dump }}
+  tags: [ai-golden-paths, cpu-hr-assistant, ${{ values.environment }}]
+  annotations:
+    # Kubernetes and Topology plugins: everything in the app's namespace with its label.
+    backstage.io/kubernetes-namespace: ${{ values.namespace }}
+    backstage.io/kubernetes-label-selector: ai-golden-paths/app=${{ values.name }}
+    # Argo CD plugin (community, optional; decision 14).
+    argocd/app-selector: ai-golden-paths/app=${{ values.name }},ai-golden-paths/environment=${{ values.environment }}
+spec:
+  type: ai-application
+  lifecycle: ${{ "production" if values.environment == "production" else "experimental" }}
+  owner: ${{ values.owner | dump }}

@@ -86,6 +86,15 @@ test: ## Unit tests
 test-appset: ## ApplicationSets rendered by Argo CD's own code produce exactly what CI renders (needs Go)
 	$(PYTHON) -I tests/gitops/test_appset_contract.py
 
+.PHONY: test-templates
+test-templates: ## Dry-run the Developer Hub templates on a running Developer Hub (RHDH_URL) and run the output through CI
+	KUBECONFORM=$(KUBECONFORM) $(PYTHON) -I tests/templates/run_template_ci.py
+
+.PHONY: render-templates
+render-templates: ## Fill in templates/ for SITE=<site file> into build/templates
+	@test -n "$(SITE)" || { echo "usage: make render-templates SITE=path/to/site.yaml" >&2; exit 2; }
+	$(AGP) render-templates --site $(SITE) --out $(BUILD)/templates
+
 .PHONY: bootstrap-render
 bootstrap-render: ## Print the bootstrap manifests for SITE=<site file> (an administrator applies them)
 	@test -n "$(SITE)" || { echo "usage: make bootstrap-render SITE=path/to/site.yaml" >&2; exit 2; }

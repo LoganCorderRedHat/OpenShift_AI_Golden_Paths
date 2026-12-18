@@ -1,0 +1,4 @@
+# Allowlisted values (schemas/values/smoke-test.schema.json).
+message: ${{ values.message | dump }}
+storage:
+  size: 1Gi

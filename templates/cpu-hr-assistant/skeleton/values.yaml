@@ -1,0 +1,3 @@
+# Allowlisted values for the cpu-hr-assistant chart (schemas/values/cpu-hr-assistant.schema.json,
+# defined with the wrapper chart in session 4). The defaults need no overrides.
+{}

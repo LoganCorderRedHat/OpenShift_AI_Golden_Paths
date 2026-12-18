@@ -1,0 +1,96 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: gitops-smoke-test
+  title: GitOps pipeline smoke test
+  description: >-
+    Platform check: deploys a tiny web server with a persistent volume through the same
+    request -> pull request -> CI -> GitOps path the AI Quickstarts use. For platform
+    administrators; no OpenShift AI needed.
+  tags: [platform, smoke-test]
+spec:
+  owner: group:default/platform-admins
+  type: platform-check
+  parameters:
+    - title: Application
+      required: [name, owner]
+      properties:
+        name:
+          title: Application name
+          type: string
+          description: Lowercase letters, digits and dashes; 3-40 characters, starting with a letter.
+          pattern: '^[a-z]([-a-z0-9]{1,38}[a-z0-9])$'
+          default: hello-golden-paths
+          ui:autofocus: true
+        owner:
+          title: Owner team
+          type: string
+          description: The team that owns the application. Only teams you belong to are listed.
+          ui:field: MyGroupsPicker
+        description:
+          title: Description
+          type: string
+          maxLength: 300
+          default: GitOps pipeline smoke test
+    - title: Deployment
+      properties:
+        environment:
+          title: Environment
+          type: string
+          default: sandbox
+          enum: [sandbox, development]
+        message:
+          title: Page message
+          type: string
+          default: Hello from AI Golden Paths
+          pattern: "^[A-Za-z0-9 .,:;!?'()-]{1,200}$"
+  steps:
+    - id: generate
+      name: Generate the deployment request
+      action: fetch:template
+      input:
+        url: ./skeleton
+        targetPath: ./${{ parameters.environment }}/${{ parameters.name }}
+        values:
+          name: ${{ parameters.name }}
+          environment: ${{ parameters.environment }}
+          owner: ${{ parameters.owner }}
+          description: ${{ parameters.description }}
+          message: ${{ parameters.message }}
+          requestedBy: ${{ user.ref }}
+          requestId: ${{ context.task.id }}
+          namespace: '@@NAMESPACE_PREFIX@@${{ "@@SHORT_SANDBOX@@" if parameters.environment == "sandbox" else ("@@SHORT_DEVELOPMENT@@" if parameters.environment == "development" else "@@SHORT_PRODUCTION@@") }}-${{ parameters.name }}'
+    - id: publish
+      name: Open a pull request
+      action: publish:github:pull-request
+      input:
+        repoUrl: '@@GIT_HOST@@?owner=@@DEPLOYMENTS_OWNER@@&repo=@@DEPLOYMENTS_REPO@@'
+        targetBranchName: '@@DEPLOYMENTS_BRANCH@@'
+        branchName: agp/${{ parameters.environment }}/${{ parameters.name }}-${{ context.task.id }}
+        title: 'Create ${{ parameters.name }} in ${{ parameters.environment }} (smoke test)'
+        description: |
+          AI Golden Paths deployment request, submitted from Developer Hub.
+
+          | | |
+          |---|---|
+          | Application | `${{ parameters.name }}` |
+          | Quickstart | GitOps smoke test (`smoke-test`) |
+          | Environment | `${{ parameters.environment }}` |
+          | Owner | `${{ parameters.owner }}` |
+          | Requested by | `${{ user.ref }}` |
+          | Size | `small` |
+          | Developer Hub task | `${{ context.task.id }}` |
+
+          CI validates this request. Sandbox and development requests merge automatically when it passes; production requests need an approver.
+  output:
+    links:
+      - title: Pull request
+        url: ${{ steps.publish.output.remoteUrl }}
+      - title: Catalog page (appears after the pull request merges)
+        entityRef: component:${{ parameters.environment }}/${{ parameters.name }}
+    text:
+      - title: What happens next
+        content: |
+          Your request is pull request [${{ steps.publish.output.pullRequestNumber }}](${{ steps.publish.output.remoteUrl }}).
+          It merges automatically once validation passes, then OpenShift GitOps deploys it.
+          Follow progress on the catalog page. Your application runs in OpenShift project `@@NAMESPACE_PREFIX@@${{ "@@SHORT_SANDBOX@@" if parameters.environment == "sandbox" else ("@@SHORT_DEVELOPMENT@@" if parameters.environment == "development" else "@@SHORT_PRODUCTION@@") }}-${{ parameters.name }}`.

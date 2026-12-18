@@ -4,7 +4,7 @@ apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
   name: hello-golden-paths
-  namespace: default
+  namespace: sandbox             # catalog namespace = environment
   description: Pipeline smoke test for the AI Golden Paths GitOps framework
   tags: [ai-golden-paths, smoke-test, sandbox]
 spec:

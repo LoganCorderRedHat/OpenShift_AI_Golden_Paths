@@ -339,6 +339,9 @@ class Validator:
                 problems.append("must be a backstage.io/v1alpha1 Component")
             if (entity.get("metadata") or {}).get("name") != app.name:
                 problems.append(f"metadata.name must be {app.name!r}")
+            if (entity.get("metadata") or {}).get("namespace") != app.environment:
+                problems.append(f"metadata.namespace must be the environment {app.environment!r} "
+                                "(one catalog namespace per environment)")
             if (entity.get("spec") or {}).get("owner") != spec["owner"]:
                 problems.append(f"spec.owner must match the request owner {spec['owner']!r}")
         for p in problems:
